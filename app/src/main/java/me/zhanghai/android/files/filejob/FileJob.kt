@@ -18,17 +18,24 @@ abstract class FileJob {
 
     fun runOn(service: FileJobService) {
         this.service = service
+        // nc: how the job ended, for the in-app progress and the "done" message
+        var ncError: Throwable? = null
         try {
             run()
             // TODO: Toast
         } catch (e: InterruptedIOException) {
+            ncError = e
             // TODO
             e.printStackTrace()
         } catch (e: Exception) {
+            ncError = e
             e.printStackTrace()
             service.showToast(e.toString())
         } finally {
             service.notificationManager.cancel(id)
+            me.zhanghai.android.files.nc.jobs.JobProgress.finished(
+                this, ncError, ncError is InterruptedIOException
+            )
         }
     }
 

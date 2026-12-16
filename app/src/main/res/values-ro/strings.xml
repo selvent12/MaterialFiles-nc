@@ -84,8 +84,8 @@
     </plurals>
     <string name="file_job_archive_notification_title_one_format">Se comprimă \"%1$s\" în \"%2$s\"</string>
     <plurals name="file_job_archive_notification_title_multiple_format">
-        <item quantity="one">Se comprimă %1$,d fișier în “1%2$s”</item>
-        <item quantity="few">Se comprimă %1$,d fișiere în “1%2$s”</item>
+        <item quantity="one">Se comprimă %1$,d fișier în “%2$s”</item>
+        <item quantity="few">Se comprimă %1$,d fișiere în “%2$s”</item>
         <item quantity="other">Se comprimă %1$,d de fișiere în “%2$s”</item>
     </plurals>
     <plurals name="file_job_copy_scan_notification_title_format">
@@ -95,8 +95,8 @@
     </plurals>
     <string name="file_job_copy_notification_title_one_format">Se copiază \"%1$s\" în \"%2$s\"</string>
     <plurals name="file_job_copy_notification_title_multiple_format">
-        <item quantity="one">Se copiază %1$,d fișier în “1%2$s”</item>
-        <item quantity="few">Se copiază %1$,d fișiere în “1%2$s”</item>
+        <item quantity="one">Se copiază %1$,d fișier în “%2$s”</item>
+        <item quantity="few">Se copiază %1$,d fișiere în “%2$s”</item>
         <item quantity="other">Se copiază %1$,d de fișiere în “%2$s”</item>
     </plurals>
     <plurals name="file_job_extract_scan_notification_title_format">
@@ -106,8 +106,8 @@
     </plurals>
     <string name="file_job_extract_notification_title_one_format">Se extrage \"%1$s\" în \"%2$s\"</string>
     <plurals name="file_job_extract_notification_title_multiple_format">
-        <item quantity="one">Se extrage %1$,d fișier în “1%2$s”</item>
-        <item quantity="few">Se extrag %1$,d fișiere în “1%2$s”</item>
+        <item quantity="one">Se extrage %1$,d fișier în “%2$s”</item>
+        <item quantity="few">Se extrag %1$,d fișiere în “%2$s”</item>
         <item quantity="other">Se extrag %1$,d de fișiere în “%2$s”</item>
     </plurals>
     <plurals name="file_job_move_scan_notification_title_format">
@@ -117,8 +117,8 @@
     </plurals>
     <string name="file_job_move_notification_title_one_format">Se mută \"%1$s\" în \"%2$s\"</string>
     <plurals name="file_job_move_notification_title_multiple_format">
-        <item quantity="one">Se mută %1$,d fișier în “1%2$s”</item>
-        <item quantity="few">Se mută %1$,d fișiere în “1%2$s”</item>
+        <item quantity="one">Se mută %1$,d fișier în “%2$s”</item>
+        <item quantity="few">Se mută %1$,d fișiere în “%2$s”</item>
         <item quantity="other">Se mută %1$,d de fișiere în “%2$s”</item>
     </plurals>
     <string name="file_job_transfer_size_notification_text_one_format">%1$s / %2$s</string>

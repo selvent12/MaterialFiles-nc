@@ -41,4 +41,34 @@
     <string name="nc_smb_error_bad_share">Folderul partajat nu există pe server. Verifică câmpul Cale.</string>
     <string name="nc_smb_error_unreachable">Serverul nu răspunde. Verifică adresa, că ești în aceeași rețea și că partajarea de fișiere e pornită.</string>
     <string name="nc_smb_error_unknown_host">Serverul nu a fost găsit după nume. Încearcă adresa IP.</string>
+    <plurals name="nc_job_copy_done_format">
+        <item quantity="one">Copiere terminată: %1$d element → %2$s</item>
+        <item quantity="few">Copiere terminată: %1$d elemente → %2$s</item>
+        <item quantity="other">Copiere terminată: %1$d de elemente → %2$s</item>
+    </plurals>
+    <plurals name="nc_job_copy_cancelled_format">
+        <item quantity="one">Copiere oprită (%1$d element → %2$s)</item>
+        <item quantity="few">Copiere oprită (%1$d elemente → %2$s)</item>
+        <item quantity="other">Copiere oprită (%1$d de elemente → %2$s)</item>
+    </plurals>
+    <plurals name="nc_job_move_done_format">
+        <item quantity="one">Mutare terminată: %1$d element → %2$s</item>
+        <item quantity="few">Mutare terminată: %1$d elemente → %2$s</item>
+        <item quantity="other">Mutare terminată: %1$d de elemente → %2$s</item>
+    </plurals>
+    <plurals name="nc_job_move_cancelled_format">
+        <item quantity="one">Mutare oprită (%1$d element → %2$s)</item>
+        <item quantity="few">Mutare oprită (%1$d elemente → %2$s)</item>
+        <item quantity="other">Mutare oprită (%1$d de elemente → %2$s)</item>
+    </plurals>
+    <plurals name="nc_job_delete_done_format">
+        <item quantity="one">Șters %1$d element%2$s</item>
+        <item quantity="few">Șterse %1$d elemente%2$s</item>
+        <item quantity="other">Șterse %1$d de elemente%2$s</item>
+    </plurals>
+    <plurals name="nc_job_delete_cancelled_format">
+        <item quantity="one">Ștergere oprită (%1$d element)%2$s</item>
+        <item quantity="few">Ștergere oprită (%1$d elemente)%2$s</item>
+        <item quantity="other">Ștergere oprită (%1$d de elemente)%2$s</item>
+    </plurals>
 </resources>

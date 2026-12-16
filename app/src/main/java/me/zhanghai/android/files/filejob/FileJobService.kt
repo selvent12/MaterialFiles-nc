@@ -124,7 +124,13 @@ class FileJobService : Service() {
         }
 
         fun copy(sources: List<Path>, targetDirectory: Path, context: Context) {
-            startJob(CopyFileJob(sources, targetDirectory), context)
+            // nc: described for the "done" message
+            startJob(
+                me.zhanghai.android.files.nc.jobs.JobProgress.describe(
+                    CopyFileJob(sources, targetDirectory), me.zhanghai.android.files.nc.jobs.JobProgress.Kind.COPY, sources.size,
+                    targetDirectory
+                ), context
+            )
         }
 
         fun create(path: Path, createDirectory: Boolean, context: Context) {
@@ -132,11 +138,22 @@ class FileJobService : Service() {
         }
 
         fun delete(paths: List<Path>, context: Context) {
-            startJob(DeleteFileJob(paths), context)
+            // nc: described for the "done" message
+            startJob(
+                me.zhanghai.android.files.nc.jobs.JobProgress.describe(
+                    DeleteFileJob(paths), me.zhanghai.android.files.nc.jobs.JobProgress.Kind.DELETE, paths.size, null
+                ), context
+            )
         }
 
         fun move(sources: List<Path>, targetDirectory: Path, context: Context) {
-            startJob(MoveFileJob(sources, targetDirectory), context)
+            // nc: described for the "done" message
+            startJob(
+                me.zhanghai.android.files.nc.jobs.JobProgress.describe(
+                    MoveFileJob(sources, targetDirectory), me.zhanghai.android.files.nc.jobs.JobProgress.Kind.MOVE, sources.size,
+                    targetDirectory
+                ), context
+            )
         }
 
         // nc: lets jobs from the fork's own packages run here (e.g. installing APK bundles)

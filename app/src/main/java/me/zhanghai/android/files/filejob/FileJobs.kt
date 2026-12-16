@@ -147,6 +147,10 @@ private fun FileJob.postNotification(
         }
     }.build()
     service.notificationManager.notify(id, notification)
+    // nc: the same progress inside the app (TV hides notifications)
+    me.zhanghai.android.files.nc.jobs.JobProgress.publish(
+        this, title, text, max, progress, indeterminate, showCancel
+    )
 }
 
 private const val PROGRESS_INTERVAL_MILLIS = 200L

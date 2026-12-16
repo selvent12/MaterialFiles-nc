@@ -34,6 +34,7 @@ import me.zhanghai.android.files.filelist.FileListFragment
 import me.zhanghai.android.files.filelist.name
 import me.zhanghai.android.files.filelist.toUserFriendlyString
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
+import me.zhanghai.android.files.nc.jobs.JobProgress
 import me.zhanghai.android.files.util.createIntent
 import me.zhanghai.android.files.util.getColorByAttr
 import me.zhanghai.android.files.util.putArgs
@@ -53,6 +54,7 @@ class DualPaneActivity : AppActivity() {
     private val panes = arrayOfNulls<FileListFragment>(2)
     private val frames = arrayOfNulls<PaneFrame>(2)
     private var tabLayout: TabLayout? = null
+    private var jobProgressBand: JobProgressBand? = null
 
     private var activePane = 0
 
@@ -115,25 +117,31 @@ class DualPaneActivity : AppActivity() {
             }
         }
         showActivePane()
+        JobProgress.liveData.observe(this) { jobProgressBand?.update(it) }
         // Keeps the tab names current while the visible list navigates.
         window.decorView.viewTreeObserver.addOnGlobalLayoutListener { updateTabs() }
     }
 
     private fun createLayout(): View {
         val wide = isWide
+        // Panes, then the progress of running jobs, then (narrow screens) the A / B tabs.
         val root = LinearLayout(this).apply {
-            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            // Baseline alignment measures the panes with an unspecified width first, which
-            // DrawerLayout refuses.
+            orientation = LinearLayout.VERTICAL
             isBaselineAligned = false
         }
-        val panesLayout = if (wide) {
-            root
-        } else {
-            FrameLayout(this).also {
-                root.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val panesLayout: ViewGroup = if (wide) {
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                // Baseline alignment measures the panes with an unspecified width first, which
+                // DrawerLayout refuses.
+                isBaselineAligned = false
             }
+        } else {
+            FrameLayout(this)
         }
+        root.addView(
+            panesLayout, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
         for (index in 0..1) {
             val frame = PaneFrame(this, index).apply { id = PANE_CONTAINER_IDS[index] }
             frames[index] = frame
@@ -146,6 +154,24 @@ class DualPaneActivity : AppActivity() {
             }
             panesLayout.addView(frame, layoutParams)
         }
+        val band = JobProgressBand(this).apply {
+            onVisibilityChanged = { root.requestApplyInsets() }
+            // Above the navigation bar, unless the tabs are below it.
+            setOnApplyWindowInsetsListener { view, insets ->
+                @Suppress("DEPRECATION")
+                view.setPadding(
+                    insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight,
+                    if (wide) insets.systemWindowInsetBottom else 0
+                )
+                insets
+            }
+        }
+        jobProgressBand = band
+        root.addView(
+            band, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
         if (!wide) {
             val tabs = TabLayout(this).apply {
                 tabGravity = TabLayout.GRAVITY_FILL
@@ -292,7 +318,8 @@ class DualPaneActivity : AppActivity() {
         )
         val message = getString(
             R.string.nc_dual_pane_confirm_message_format,
-            sources.singleOrNull()?.name ?: sourceDirectory.toUserFriendlyString(),
+            // The names, at most five of them.
+            sources.take(5).joinToString("\n") { it.name } + if (count > 5) "\n…" else "",
             sourceDirectory.toUserFriendlyString(), target.toUserFriendlyString()
         )
         MaterialAlertDialogBuilder(this)
@@ -360,7 +387,11 @@ class DualPaneActivity : AppActivity() {
                 if (wide && index == 1) 0 else insets.systemWindowInsetLeft,
                 insets.systemWindowInsetTop,
                 if (wide && index == 0) 0 else insets.systemWindowInsetRight,
-                if (wide) insets.systemWindowInsetBottom else 0
+                if (wide && jobProgressBand?.visibility != View.VISIBLE) {
+                    insets.systemWindowInsetBottom
+                } else {
+                    0
+                }
             )
             super.dispatchApplyWindowInsets(paneInsets)
             return insets
@@ -401,6 +432,13 @@ class DualPaneActivity : AppActivity() {
 /** Hooks called from [FileListFragment]; they do nothing outside the dual-pane screen. */
 object DualPane {
     fun isHosted(fragment: Fragment): Boolean = fragment.activity is DualPaneActivity
+
+    /**
+     * Whether this list should ask for runtime permissions. With two panes only the first one
+     * asks: two requests at once make the system deny the second without asking the user.
+     */
+    fun asksPermissions(fragment: Fragment): Boolean =
+        !isHosted(fragment) || fragment.tag == "nc_pane_a"
 
     /**
      * The activity has a single action bar, so on the dual-pane screen each list drives its own

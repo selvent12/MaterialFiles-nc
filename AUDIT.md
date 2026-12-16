@@ -24,11 +24,11 @@ The audit looked for analytics, crash reporters that upload, Firebase, Google Pl
 
 ## Permissions removed compared with upstream
 
-- `POST_NOTIFICATIONS`
 - `com.android.launcher.permission.INSTALL_SHORTCUT`
 - Android backup (`allowBackup="false"`)
 
 ## Permissions added back or added for the fork
 
 - `QUERY_ALL_PACKAGES` (same as upstream). Stage 1 ("Apps" as files) lists every installed app. The list stays on the device.
+- `POST_NOTIFICATIONS` (same as upstream). Shows the progress of copy, move and delete jobs while the app is in the background. Android asks the user once.
 - `REQUEST_DELETE_PACKAGES`. Used by the "Uninstall" button in the details of an app. Android still asks the user to confirm.

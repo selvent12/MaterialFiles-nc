@@ -377,6 +377,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     override fun onResume() {
         super.onResume()
 
+        // nc: with two panes only one of them asks
+        if (!me.zhanghai.android.files.nc.dualpane.DualPane.asksPermissions(this)) {
+            return
+        }
         if (!viewModel.isNotificationPermissionRequested) {
             ensureStorageAccess()
         }
@@ -1589,8 +1593,22 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun ensureNotificationPermission() {
-        // NC: fara permisiunea de notificari; operatiile ruleaza oricum in fundal.
-        return
+        if (viewModel.isNotificationPermissionRequested) {
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED) {
+                if (shouldShowRequestPermissionRationale(
+                        android.Manifest.permission.POST_NOTIFICATIONS
+                    )) {
+                    ShowRequestNotificationPermissionRationaleDialogFragment.show(this)
+                } else {
+                    requestNotificationPermission()
+                }
+                viewModel.isNotificationPermissionRequested = true
+            }
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)

@@ -39,4 +39,28 @@
     <string name="nc_smb_error_bad_share">The shared folder does not exist on the server. Check the Path field.</string>
     <string name="nc_smb_error_unreachable">The server does not answer. Check the address, that you are on the same network and that file sharing is on.</string>
     <string name="nc_smb_error_unknown_host">Server not found by name. Try its IP address.</string>
+    <plurals name="nc_job_copy_done_format">
+        <item quantity="one">Copy done: %1$d item → %2$s</item>
+        <item quantity="other">Copy done: %1$d items → %2$s</item>
+    </plurals>
+    <plurals name="nc_job_copy_cancelled_format">
+        <item quantity="one">Copy stopped (%1$d item → %2$s)</item>
+        <item quantity="other">Copy stopped (%1$d items → %2$s)</item>
+    </plurals>
+    <plurals name="nc_job_move_done_format">
+        <item quantity="one">Move done: %1$d item → %2$s</item>
+        <item quantity="other">Move done: %1$d items → %2$s</item>
+    </plurals>
+    <plurals name="nc_job_move_cancelled_format">
+        <item quantity="one">Move stopped (%1$d item → %2$s)</item>
+        <item quantity="other">Move stopped (%1$d items → %2$s)</item>
+    </plurals>
+    <plurals name="nc_job_delete_done_format">
+        <item quantity="one">Deleted %1$d item%2$s</item>
+        <item quantity="other">Deleted %1$d items%2$s</item>
+    </plurals>
+    <plurals name="nc_job_delete_cancelled_format">
+        <item quantity="one">Delete stopped (%1$d item)%2$s</item>
+        <item quantity="other">Delete stopped (%1$d items)%2$s</item>
+    </plurals>
 </resources>
