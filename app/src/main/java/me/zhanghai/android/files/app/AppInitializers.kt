@@ -23,7 +23,7 @@ import java.util.Properties
 import me.zhanghai.android.files.provider.smb.client.Client as SmbClient
 
 val appInitializers = listOf(
-    ::initializeCrashlytics,
+    ::initializeFirebase,
     ::disableHiddenApiChecks,
     ::initializeWebViewDebugging,
     ::initializeCoil,
@@ -35,7 +35,8 @@ val appInitializers = listOf(
     ::createNotificationChannels
 )
 
-private fun initializeCrashlytics() {
+private fun initializeFirebase() {
+    // Files SMB: Firebase removed (no telemetry); kept as an empty hook to stay close to upstream.
 }
 
 private fun disableHiddenApiChecks() {
