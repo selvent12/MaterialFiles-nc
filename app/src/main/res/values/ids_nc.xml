@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nc fork: view ids of the fork's own screens -->
+<resources>
+    <item name="nc_pane_a" type="id" />
+    <item name="nc_pane_b" type="id" />
+</resources>

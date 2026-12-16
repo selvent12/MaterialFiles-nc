@@ -37,8 +37,11 @@ class SmbServer(
         @DrawableRes
         get() = R.drawable.computer_icon_white_24dp
 
+    // nc: the default name is the address without "user@" in front
     override fun getDefaultName(context: Context): String =
-        if (relativePath.isNotEmpty()) "$authority/$relativePath" else authority.toString()
+        me.zhanghai.android.files.nc.smb.SmbNames.defaultName(
+            authority.host, authority.port, relativePath
+        )
 
     override val description: String
         get() = authority.toString()

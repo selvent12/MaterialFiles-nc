@@ -20,4 +20,25 @@
     <string name="nc_apps_system_info">Info aplicație</string>
     <string name="nc_apps_not_installed">Aplicația nu mai este instalată</string>
     <string name="nc_apps_cannot_open">Nu se poate deschide</string>
+    <plurals name="nc_dual_pane_copy_title_format">
+        <item quantity="one">Copiezi %1$d element în celălalt panou?</item>
+        <item quantity="few">Copiezi %1$d elemente în celălalt panou?</item>
+        <item quantity="other">Copiezi %1$d de elemente în celălalt panou?</item>
+    </plurals>
+    <plurals name="nc_dual_pane_move_title_format">
+        <item quantity="one">Muți %1$d element în celălalt panou?</item>
+        <item quantity="few">Muți %1$d elemente în celălalt panou?</item>
+        <item quantity="other">Muți %1$d de elemente în celălalt panou?</item>
+    </plurals>
+    <string name="nc_dual_pane_confirm_message_format">%1$s\n\nDin: %2$s\nÎn: %3$s</string>
+    <string name="nc_dual_pane_copy">Copiază</string>
+    <string name="nc_dual_pane_move">Mută</string>
+    <string name="nc_dual_pane_choose_destination">Alt folder</string>
+    <string name="nc_smb_error_logon">Nume de utilizator sau parolă greșită</string>
+    <string name="nc_smb_error_logon_in_file_list">Nume de utilizator sau parolă greșită. Ca să le corectezi, ține apăsat pe acest server în meniul lateral.</string>
+    <string name="nc_smb_error_account">Contul nu se poate conecta (dezactivat, blocat sau cu parola expirată)</string>
+    <string name="nc_smb_error_access_denied">Acces interzis: contul nu are drepturi pe acest folder</string>
+    <string name="nc_smb_error_bad_share">Folderul partajat nu există pe server. Verifică câmpul Cale.</string>
+    <string name="nc_smb_error_unreachable">Serverul nu răspunde. Verifică adresa, că ești în aceeași rețea și că partajarea de fișiere e pornită.</string>
+    <string name="nc_smb_error_unknown_host">Serverul nu a fost găsit după nume. Încearcă adresa IP.</string>
 </resources>

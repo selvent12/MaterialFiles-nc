@@ -195,7 +195,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        setHasOptionsMenu(true)
+        // nc: on the dual-pane screen the list drives its own toolbar (see setSupportActionBar)
+        setHasOptionsMenu(!me.zhanghai.android.files.nc.dualpane.DualPane.isHosted(this))
     }
 
     override fun onCreateView(
@@ -220,7 +221,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         navigationFragment.listener = this
         val activity = requireActivity() as AppCompatActivity
         activity.setTitle(R.string.file_list_title)
-        activity.setSupportActionBar(binding.toolbar)
+        // nc: on the dual-pane screen each list drives its own toolbar
+        if (!me.zhanghai.android.files.nc.dualpane.DualPane.setUpToolbar(this, binding.toolbar)) {
+            activity.setSupportActionBar(binding.toolbar)
+        }
         overlayActionMode = OverlayToolbarActionMode(binding.overlayToolbar, binding.toolbar)
         bottomActionMode = PersistentBarLayoutToolbarActionMode(
             binding.persistentBarLayout, binding.bottomBarLayout, binding.bottomToolbar
@@ -601,7 +605,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val throwable = (stateful as? Failure)?.throwable
         if (throwable != null) {
             throwable.printStackTrace()
-            val error = throwable.toString()
+            // nc: plain messages for the usual SMB errors (wrong password, server unreachable...)
+            val error = me.zhanghai.android.files.nc.smb.SmbErrors.describe(
+                requireContext(), throwable, true
+            ) ?: throwable.toString()
             if (hasFiles) {
                 showToast(error)
             } else {
@@ -974,11 +981,25 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun cutFiles(files: FileItemSet) {
+        // nc: on the dual-pane screen, move to the other pane's folder (after a confirmation)
+        if (me.zhanghai.android.files.nc.dualpane.DualPane.transfer(
+                this, makePathListForJob(files), false
+            ) { viewModel.addToPasteState(false, files) }) {
+            viewModel.selectFiles(files, false)
+            return
+        }
         viewModel.addToPasteState(false, files)
         viewModel.selectFiles(files, false)
     }
 
     private fun copyFiles(files: FileItemSet) {
+        // nc: on the dual-pane screen, copy to the other pane's folder (after a confirmation)
+        if (me.zhanghai.android.files.nc.dualpane.DualPane.transfer(
+                this, makePathListForJob(files), true
+            ) { viewModel.addToPasteState(true, files) }) {
+            viewModel.selectFiles(files, false)
+            return
+        }
         viewModel.addToPasteState(true, files)
         viewModel.selectFiles(files, false)
     }
@@ -1176,6 +1197,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             )
         }
         viewModel.clearPasteState()
+    }
+
+    // nc: on the dual-pane screen, Back goes only to the active pane (this member shadows the
+    // util extension of the same name)
+    private fun addOnBackPressedCallback(callback: OnBackPressedCallback) {
+        me.zhanghai.android.files.nc.dualpane.DualPane.addOnBackPressedCallback(this, callback)
     }
 
     private fun makePathListForJob(files: FileItemSet): List<Path> =

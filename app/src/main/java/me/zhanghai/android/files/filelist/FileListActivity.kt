@@ -24,6 +24,12 @@ class FileListActivity : AppActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // nc: started from the launcher, the app opens on the dual-pane screen
+        if (savedInstanceState == null &&
+            me.zhanghai.android.files.nc.dualpane.DualPaneActivity.openInsteadOfFileList(this)) {
+            finish()
+            return
+        }
 
         // Calls ensureSubDecor().
         findViewById<View>(android.R.id.content)

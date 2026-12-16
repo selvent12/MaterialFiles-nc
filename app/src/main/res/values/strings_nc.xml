@@ -20,4 +20,23 @@
     <string name="nc_apps_system_info">App info</string>
     <string name="nc_apps_not_installed">This app is no longer installed</string>
     <string name="nc_apps_cannot_open">Cannot open this</string>
+    <plurals name="nc_dual_pane_copy_title_format">
+        <item quantity="one">Copy %1$d item to the other pane?</item>
+        <item quantity="other">Copy %1$d items to the other pane?</item>
+    </plurals>
+    <plurals name="nc_dual_pane_move_title_format">
+        <item quantity="one">Move %1$d item to the other pane?</item>
+        <item quantity="other">Move %1$d items to the other pane?</item>
+    </plurals>
+    <string name="nc_dual_pane_confirm_message_format">%1$s\n\nFrom: %2$s\nTo: %3$s</string>
+    <string name="nc_dual_pane_copy">Copy</string>
+    <string name="nc_dual_pane_move">Move</string>
+    <string name="nc_dual_pane_choose_destination">Other folder</string>
+    <string name="nc_smb_error_logon">Wrong user name or password</string>
+    <string name="nc_smb_error_logon_in_file_list">Wrong user name or password. To fix them, long-press this server in the navigation drawer.</string>
+    <string name="nc_smb_error_account">This account cannot sign in (disabled, locked or password expired)</string>
+    <string name="nc_smb_error_access_denied">Access denied: this account has no rights on this folder</string>
+    <string name="nc_smb_error_bad_share">The shared folder does not exist on the server. Check the Path field.</string>
+    <string name="nc_smb_error_unreachable">The server does not answer. Check the address, that you are on the same network and that file sharing is on.</string>
+    <string name="nc_smb_error_unknown_host">Server not found by name. Try its IP address.</string>
 </resources>

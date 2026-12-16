@@ -1,0 +1,460 @@
+/*
+ * nc fork: two file lists side by side (stage 2).
+ */
+
+package me.zhanghai.android.files.nc.dualpane
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.KeyEvent
+import android.view.Menu
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.widget.Toolbar
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.commit
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.tabs.TabLayout
+import java8.nio.file.Path
+import java8.nio.file.Paths
+import me.zhanghai.android.files.R
+import me.zhanghai.android.files.app.AppActivity
+import me.zhanghai.android.files.filejob.FileJobService
+import me.zhanghai.android.files.filelist.FileListActivity
+import me.zhanghai.android.files.filelist.FileListFragment
+import me.zhanghai.android.files.filelist.name
+import me.zhanghai.android.files.filelist.toUserFriendlyString
+import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
+import me.zhanghai.android.files.util.createIntent
+import me.zhanghai.android.files.util.getColorByAttr
+import me.zhanghai.android.files.util.putArgs
+import java.net.URI
+
+/**
+ * Hosts two instances of the normal file list ([FileListFragment]), each with its own path and
+ * history.
+ *
+ * - Wide screen (TV, phone in landscape, tablet): the two lists side by side; the active one has
+ *   an outline.
+ * - Narrow screen (phone in portrait): one list at a time, with tabs "A" and "B" to switch.
+ * - Copy / Move in the active list go to the folder of the other list, after a confirmation.
+ * - The paths of both lists are kept across restarts.
+ */
+class DualPaneActivity : AppActivity() {
+    private val panes = arrayOfNulls<FileListFragment>(2)
+    private val frames = arrayOfNulls<PaneFrame>(2)
+    private var tabLayout: TabLayout? = null
+
+    private var activePane = 0
+
+    private val isWide: Boolean
+        get() = resources.configuration.screenWidthDp >= WIDE_SCREEN_WIDTH_DP
+
+    /** Back callbacks of each list, in the order they were added. */
+    private val backCallbacks = mutableMapOf<Fragment, MutableList<OnBackPressedCallback>>()
+
+    private val backCallback = object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            val callback = panes[activePane]?.let { pane ->
+                backCallbacks[pane]?.lastOrNull { it.isEnabled }
+            }
+            if (callback != null) {
+                callback.handleOnBackPressed()
+            } else {
+                // Nothing left to go back to in the active list: leave the screen.
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+                isEnabled = true
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val preferences = getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        activePane = savedInstanceState?.getInt(STATE_ACTIVE_PANE)
+            ?: preferences.getInt(KEY_ACTIVE_PANE, 0).coerceIn(0, 1)
+
+        setContentView(createLayout())
+        onBackPressedDispatcher.addCallback(this, backCallback)
+
+        if (savedInstanceState == null) {
+            supportFragmentManager.commit {
+                for (index in 0..1) {
+                    val path = loadPath(preferences, index)
+                    val intent = if (path != null) {
+                        FileListActivity.createViewIntent(path)
+                    } else {
+                        Intent()
+                    }
+                    val fragment = FileListFragment().putArgs(FileListFragment.Args(intent))
+                    add(PANE_CONTAINER_IDS[index], fragment, PANE_TAGS[index])
+                    panes[index] = fragment
+                }
+            }
+        } else {
+            for (index in 0..1) {
+                panes[index] = supportFragmentManager.findFragmentByTag(PANE_TAGS[index])
+                    as FileListFragment?
+            }
+        }
+        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, newFocus ->
+            if (newFocus != null) {
+                frames.indexOfFirst { it != null && it.isAncestorOf(newFocus) }
+                    .takeIf { it >= 0 }?.let { setActivePane(it) }
+            }
+        }
+        showActivePane()
+        // Keeps the tab names current while the visible list navigates.
+        window.decorView.viewTreeObserver.addOnGlobalLayoutListener { updateTabs() }
+    }
+
+    private fun createLayout(): View {
+        val wide = isWide
+        val root = LinearLayout(this).apply {
+            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            // Baseline alignment measures the panes with an unspecified width first, which
+            // DrawerLayout refuses.
+            isBaselineAligned = false
+        }
+        val panesLayout = if (wide) {
+            root
+        } else {
+            FrameLayout(this).also {
+                root.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            }
+        }
+        for (index in 0..1) {
+            val frame = PaneFrame(this, index).apply { id = PANE_CONTAINER_IDS[index] }
+            frames[index] = frame
+            val layoutParams = if (wide) {
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            } else {
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            }
+            panesLayout.addView(frame, layoutParams)
+        }
+        if (!wide) {
+            val tabs = TabLayout(this).apply {
+                tabGravity = TabLayout.GRAVITY_FILL
+                tabMode = TabLayout.MODE_FIXED
+                addTab(newTab())
+                addTab(newTab())
+                addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+                    override fun onTabSelected(tab: TabLayout.Tab) {
+                        setActivePane(tab.position)
+                    }
+
+                    override fun onTabUnselected(tab: TabLayout.Tab) {}
+
+                    override fun onTabReselected(tab: TabLayout.Tab) {}
+                })
+                // The tabs sit above the navigation bar.
+                setOnApplyWindowInsetsListener { view, insets ->
+                    @Suppress("DEPRECATION")
+                    view.setPadding(
+                        insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight,
+                        insets.systemWindowInsetBottom
+                    )
+                    insets
+                }
+            }
+            tabLayout = tabs
+            root.addView(
+                tabs, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        return root
+    }
+
+    fun setActivePane(index: Int) {
+        if (index == activePane) {
+            return
+        }
+        activePane = index
+        showActivePane()
+    }
+
+    private fun showActivePane() {
+        val wide = isWide
+        val color = getColorByAttr(androidx.appcompat.R.attr.colorPrimary)
+        val strokeWidth = (OUTLINE_WIDTH_DP * resources.displayMetrics.density).toInt()
+        frames.forEachIndexed { index, frame ->
+            frame ?: return@forEachIndexed
+            val isActive = index == activePane
+            if (wide) {
+                frame.foreground = if (isActive) {
+                    GradientDrawable().apply { setStroke(strokeWidth, color) }
+                } else {
+                    null
+                }
+            } else {
+                frame.visibility = if (isActive) View.VISIBLE else View.GONE
+            }
+        }
+        updateTabs()
+    }
+
+    private fun updateTabs() {
+        val tabs = tabLayout ?: return
+        for (index in 0..1) {
+            val path = panes[index]?.currentPathOrNull()
+            // A storage root shows its name from the drawer ("Internal storage" rather than "0").
+            val name = path?.let {
+                NavigationRootMapLiveData.value?.get(it)?.getName(this) ?: it.name
+            }
+            val label = PANE_LABELS[index]
+            val text = if (name != null) "$label · $name" else label
+            tabs.getTabAt(index)?.takeIf { it.text?.toString() != text }?.text = text
+        }
+        if (tabs.selectedTabPosition != activePane) {
+            tabs.getTabAt(activePane)?.select()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateTabs()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        val editor = getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).edit()
+        for (index in 0..1) {
+            val path = panes[index]?.currentPathOrNull() ?: continue
+            editor.putString(PANE_KEYS[index], path.toUri().toString())
+        }
+        editor.putInt(KEY_ACTIVE_PANE, activePane).apply()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_ACTIVE_PANE, activePane)
+    }
+
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
+        if (panes[activePane]?.onKeyShortcut(keyCode, event) == true) {
+            return true
+        }
+        return super.onKeyShortcut(keyCode, event)
+    }
+
+    internal fun addPaneBackCallback(fragment: Fragment, callback: OnBackPressedCallback) {
+        val callbacks = backCallbacks.getOrPut(fragment) { mutableListOf() }
+        callbacks += callback
+        fragment.viewLifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) {
+                callbacks -= callback
+            }
+        })
+    }
+
+    /**
+     * Copy or move from a list to the folder of the other list, after a confirmation.
+     *
+     * @return false if this is not possible (e.g. both lists show the same folder), and the list
+     * should do its usual copy (choose the destination, then Paste).
+     */
+    internal fun transfer(
+        fragment: Fragment,
+        sources: List<Path>,
+        copy: Boolean,
+        chooseDestination: () -> Unit
+    ): Boolean {
+        val index = panes.indexOfFirst { it === fragment }
+        if (index < 0 || sources.isEmpty()) {
+            return false
+        }
+        setActivePane(index)
+        val sourceDirectory = panes[index]?.currentPathOrNull() ?: return false
+        val target = panes[1 - index]?.currentPathOrNull() ?: return false
+        if (target == sourceDirectory || target.fileSystem.isReadOnly) {
+            return false
+        }
+        val count = sources.size
+        val title = resources.getQuantityString(
+            if (copy) R.plurals.nc_dual_pane_copy_title_format
+            else R.plurals.nc_dual_pane_move_title_format, count, count
+        )
+        val message = getString(
+            R.string.nc_dual_pane_confirm_message_format,
+            sources.singleOrNull()?.name ?: sourceDirectory.toUserFriendlyString(),
+            sourceDirectory.toUserFriendlyString(), target.toUserFriendlyString()
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(if (copy) R.string.nc_dual_pane_copy else R.string.nc_dual_pane_move) { _, _ ->
+                if (copy) {
+                    FileJobService.copy(sources, target, this)
+                } else {
+                    FileJobService.move(sources, target, this)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.nc_dual_pane_choose_destination) { _, _ ->
+                chooseDestination()
+            }
+            .show()
+        return true
+    }
+
+    private fun FileListFragment.currentPathOrNull(): Path? =
+        try {
+            if (isAdded) currentPath else null
+        } catch (e: Exception) {
+            null
+        }
+
+    private fun loadPath(preferences: android.content.SharedPreferences, index: Int): Path? {
+        val uri = preferences.getString(PANE_KEYS[index], null) ?: return null
+        return try {
+            Paths.get(URI(uri))
+        } catch (e: Exception) {
+            // E.g. a storage that is gone; the list then opens its default folder.
+            e.printStackTrace()
+            null
+        }
+    }
+
+    /** One pane; marks itself active when touched. Passes window insets to the list inside. */
+    private inner class PaneFrame(context: Context, private val index: Int) : FrameLayout(context) {
+        override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                setActivePane(index)
+            }
+            return super.onInterceptTouchEvent(event)
+        }
+
+        fun isAncestorOf(view: View): Boolean {
+            var parent = view.parent
+            while (parent != null) {
+                if (parent === this) {
+                    return true
+                }
+                parent = parent.parent
+            }
+            return false
+        }
+
+        override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets {
+            // Each pane gets the insets on its own sides only, and never consumes them, so that
+            // the other pane gets them too.
+            val wide = isWide
+            @Suppress("DEPRECATION")
+            val paneInsets = insets.replaceSystemWindowInsets(
+                if (wide && index == 1) 0 else insets.systemWindowInsetLeft,
+                insets.systemWindowInsetTop,
+                if (wide && index == 0) 0 else insets.systemWindowInsetRight,
+                if (wide) insets.systemWindowInsetBottom else 0
+            )
+            super.dispatchApplyWindowInsets(paneInsets)
+            return insets
+        }
+    }
+
+    companion object {
+        private const val WIDE_SCREEN_WIDTH_DP = 600
+        private const val OUTLINE_WIDTH_DP = 2
+
+        private const val PREFERENCES_NAME = "nc_dual_pane"
+        private const val KEY_ACTIVE_PANE = "active_pane"
+        private val PANE_KEYS = arrayOf("pane_a_path", "pane_b_path")
+        private val PANE_TAGS = arrayOf("nc_pane_a", "nc_pane_b")
+        private val PANE_LABELS = arrayOf("A", "B")
+        private val PANE_CONTAINER_IDS = intArrayOf(R.id.nc_pane_a, R.id.nc_pane_b)
+        private const val STATE_ACTIVE_PANE = "nc_active_pane"
+
+        /**
+         * Hook in [FileListActivity.onCreate]: when the app is started from the launcher, it opens
+         * on this screen instead.
+         *
+         * @return true if this screen was started and the caller should finish
+         */
+        fun openInsteadOfFileList(activity: FileListActivity): Boolean {
+            val intent = activity.intent
+            if (intent.action != Intent.ACTION_MAIN || !(
+                    intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+                        || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER))) {
+                return false
+            }
+            activity.startActivity(DualPaneActivity::class.createIntent())
+            return true
+        }
+    }
+}
+
+/** Hooks called from [FileListFragment]; they do nothing outside the dual-pane screen. */
+object DualPane {
+    fun isHosted(fragment: Fragment): Boolean = fragment.activity is DualPaneActivity
+
+    /**
+     * The activity has a single action bar, so on the dual-pane screen each list drives its own
+     * toolbar with the menu of the fragment.
+     *
+     * @return false outside the dual-pane screen (the toolbar is then the activity's action bar)
+     */
+    fun setUpToolbar(fragment: Fragment, toolbar: Toolbar): Boolean {
+        if (!isHosted(fragment)) {
+            return false
+        }
+        toolbar.setTitle(R.string.file_list_title)
+        val menu = toolbar.menu
+        val homeItem = menu.add(Menu.NONE, android.R.id.home, Menu.NONE, "")
+            .apply { isVisible = false }
+        @Suppress("DEPRECATION")
+        toolbar.setOnMenuItemClickListener { fragment.onOptionsItemSelected(it) }
+        @Suppress("DEPRECATION")
+        toolbar.setNavigationOnClickListener { fragment.onOptionsItemSelected(homeItem) }
+        // Like an activity menu, created once the list is set up (it reads the list's state).
+        toolbar.post {
+            if (fragment.view == null) {
+                return@post
+            }
+            @Suppress("DEPRECATION")
+            fragment.onCreateOptionsMenu(menu, fragment.requireActivity().menuInflater)
+            @Suppress("DEPRECATION")
+            fragment.onPrepareOptionsMenu(menu)
+        }
+        return true
+    }
+
+    /** Back goes only to the active pane (instead of the last list that registered). */
+    fun addOnBackPressedCallback(fragment: Fragment, callback: OnBackPressedCallback) {
+        val host = fragment.activity as? DualPaneActivity
+        if (host != null) {
+            host.addPaneBackCallback(fragment, callback)
+        } else {
+            fragment.requireActivity().onBackPressedDispatcher
+                .addCallback(fragment.viewLifecycleOwner, callback)
+        }
+    }
+
+    /**
+     * Copy / Move go to the folder of the other pane, after a confirmation.
+     *
+     * @return true if handled; false to do the usual copy (choose a destination, then Paste)
+     */
+    fun transfer(
+        fragment: Fragment,
+        sources: List<Path>,
+        copy: Boolean,
+        chooseDestination: () -> Unit
+    ): Boolean =
+        (fragment.activity as? DualPaneActivity)
+            ?.transfer(fragment, sources, copy, chooseDestination) ?: false
+}

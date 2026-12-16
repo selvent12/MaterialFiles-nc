@@ -184,8 +184,8 @@ class EditSmbServerFragment : Fragment() {
             }
         }
         binding.nameLayout.placeholderText = if (host != null) {
-            val authority = Authority(host, port, username, domain)
-            if (path.isNotEmpty()) "$authority/$path" else authority.toString()
+            // nc: the default name is the address without "user@" in front
+            me.zhanghai.android.files.nc.smb.SmbNames.defaultName(host, port, path)
         } else {
             getString(R.string.storage_edit_smb_server_name_placeholder)
         }
@@ -243,7 +243,13 @@ class EditSmbServerFragment : Fragment() {
             is ActionState.Error -> {
                 val throwable = state.throwable
                 throwable.printStackTrace()
-                showToast(throwable.toString())
+                // nc: plain messages for the usual SMB errors (wrong password, server unreachable...)
+                showToast(
+                    me.zhanghai.android.files.nc.smb.SmbErrors.describe(
+                        requireContext(), throwable, false
+                    ) ?: throwable.toString(),
+                    android.widget.Toast.LENGTH_LONG
+                )
                 viewModel.finishConnecting()
             }
         }

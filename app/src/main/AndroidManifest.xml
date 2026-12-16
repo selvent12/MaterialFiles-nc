@@ -61,6 +61,11 @@
         android:usesCleartextTraffic="true"
         tools:ignore="GoogleAppIndexingWarning,UnusedAttribute">
 
+        <!-- nc: two file lists side by side; opened from the launcher via FileListActivity -->
+        <activity
+            android:name="me.zhanghai.android.files.nc.dualpane.DualPaneActivity"
+            android:exported="false" />
+
         <activity
             android:name="me.zhanghai.android.files.filelist.FileListActivity"
             android:exported="true"
