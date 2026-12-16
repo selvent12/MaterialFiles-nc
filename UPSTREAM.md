@@ -96,6 +96,7 @@ These files are new, so upstream merges never conflict with them:
 | `app/src/main/res/drawable/nc_launcher_icon_*.xml`, `nc_banner.xml`, `mipmap*/nc_launcher_icon.xml`, `values/colors_nc.xml` | NC icon (adaptive, monochrome, pre-API 26) and TV banner |
 | `app/src/main/res/drawable/nc_apps_icon_white_24dp.xml` | drawer icon of "Apps" |
 | `app/src/main/res/values/strings_nc.xml`, `values-ro/strings_nc.xml` | strings of the fork's features (EN, RO) |
+| `.github/README.md`, `docs/screenshots/` | the fork's README with screenshots. GitHub shows `.github/README.md` instead of upstream's `README.md`, which stays untouched (no merge conflicts). |
 
 ## Signing (always the same key)
 
