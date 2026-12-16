@@ -1,6 +1,6 @@
 # Keeping up with upstream (Material Files)
 
-This fork is called **NC**, a nod to Norton Commander. The brief (`BRIEF-file-manager-xplore.md`) uses the earlier working name "xplore". In the code that name is now `nc`: the branch `nc`, the package `me.zhanghai.android.files.nc.*` and the resources `strings_nc.xml`.
+This fork is called **NC**, a nod to Norton Commander. The brief (`BRIEF-file-manager-xplore.md`, kept locally and not in the repository) uses the earlier working name "xplore". In the code that name is now `nc`: the branch `nc`, the package `me.zhanghai.android.files.nc.*` and the resources `strings_nc.xml`.
 
 This fork must keep taking fixes from the original project, `zhanghai/MaterialFiles`.
 
@@ -27,7 +27,7 @@ This fork must keep taking fixes from the original project, `zhanghai/MaterialFi
    Afterwards run `git push origin nc upstream-main`.
 6. Build: `./gradlew assembleRelease`. See "Signing" below; the environment variables are listed there.
 7. Run `tools/audit-telemetry.sh --deps`. It must print "nothing found".
-8. Run the acceptance tests of every finished stage in `BRIEF-file-manager-xplore.md` and install the APK over the old one.
+8. Run the acceptance tests of every finished stage in the brief and install the APK over the old one.
 
 ### Usual conflicts and how to resolve them
 
@@ -72,7 +72,7 @@ Our own files live in new files or packages and do not conflict. The upstream fi
 | `app/.../storage/EditSmbServerFragment.kt` | name placeholder from `nc.smb.SmbNames`; the "connect" error toast goes through `nc.smb.SmbErrors.describe(...)` | same name as above; plain message instead of the raw exception |
 | Deleted | `provider/webdav/*`, `ftpserver/*`, `storage/EditWebDavServer*`, `storage/WebDavServer*`, `nonfree/*`, `at/bitfire/dav4jvm/*` | no WebDAV, no FTP server, no telemetry |
 
-Note: `BRIEF-file-manager-xplore.md` says to keep FTP, SFTP and WebDAV. The earlier "Files SMB" work had removed them; the FTP (with FTPS) and SFTP clients are back, as upstream has them, limited to the local network. WebDAV and the FTP server stay out. To bring them back, take those files from `upstream-main` and undo the matching lines in the table.
+Note: the brief says to keep FTP, SFTP and WebDAV. The earlier "Files SMB" work had removed them; the FTP (with FTPS) and SFTP clients are back, as upstream has them, limited to the local network. WebDAV and the FTP server stay out. To bring them back, take those files from `upstream-main` and undo the matching lines in the table.
 
 ## Our own code
 
