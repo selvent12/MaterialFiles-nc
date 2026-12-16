@@ -44,6 +44,8 @@ import me.zhanghai.android.files.util.hasBits
 import java.io.Closeable
 import java.io.IOException
 import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.Collections
 import java.util.WeakHashMap
@@ -638,6 +640,9 @@ object Client {
             throw ClientException(e)
         }
         val address = addresses.firstOrNull { it is Inet4Address } ?: addresses.first()
+        if (!address.isLocalNetworkAddress) {
+            throw ClientException("Only local network SMB servers are allowed: $hostName")
+        }
         return address.hostAddress!!
     }
 
@@ -666,3 +671,8 @@ object Client {
         )
     }
 }
+
+/** Doar adrese private, link-local si loopback, inclusiv ULA IPv6 (fc00::/7). */
+private val InetAddress.isLocalNetworkAddress: Boolean
+    get() = isSiteLocalAddress || isLinkLocalAddress || isLoopbackAddress ||
+        (this is Inet6Address && (address[0].toInt() and 0xfe) == 0xfc)

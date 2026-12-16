@@ -1552,22 +1552,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun ensureNotificationPermission() {
-        if (viewModel.isNotificationPermissionRequested) {
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED) {
-                if (shouldShowRequestPermissionRationale(
-                        android.Manifest.permission.POST_NOTIFICATIONS
-                    )) {
-                    ShowRequestNotificationPermissionRationaleDialogFragment.show(this)
-                } else {
-                    requestNotificationPermission()
-                }
-                viewModel.isNotificationPermissionRequested = true
-            }
-        }
+        // Files SMB: fara permisiunea de notificari; operatiile ruleaza oricum in fundal.
+        return
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
