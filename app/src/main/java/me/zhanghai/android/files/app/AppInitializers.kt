@@ -36,7 +36,7 @@ val appInitializers = listOf(
 )
 
 private fun initializeFirebase() {
-    // Files SMB: Firebase removed (no telemetry); kept as an empty hook to stay close to upstream.
+    // NC: Firebase removed (no telemetry); kept as an empty hook to stay close to upstream.
 }
 
 private fun disableHiddenApiChecks() {

@@ -1,5 +1,7 @@
 # Keeping up with upstream (Material Files)
 
+This fork is called **NC**, a nod to Norton Commander. The brief (`BRIEF-file-manager-xplore.md`) uses the earlier working name "xplore". In the code that name is now `nc`: the branch `nc`, the package `me.zhanghai.android.files.nc.*` and the resources `strings_nc.xml`.
+
 This fork must keep taking fixes from the original project, `zhanghai/MaterialFiles`.
 
 ## Remotes and branches
@@ -7,21 +9,22 @@ This fork must keep taking fixes from the original project, `zhanghai/MaterialFi
 | Name | What it is |
 |---|---|
 | `upstream` (remote) | `https://github.com/zhanghai/MaterialFiles.git`. Fetch only; its push URL is set to `DISABLED-never-push-to-upstream`. |
-| `origin` (remote) | Your own private fork. **Not set yet**: add it with `git remote add origin <url>` when the repository exists. |
+| `origin` (remote) | Your private fork, `https://github.com/selvent12/MaterialFiles-nc`. `nc` is its default branch, and `upstream-main` is pushed there too. |
 | `upstream-main` | Untouched copy of `upstream/master`. Never commit on it. |
-| `xplore` | Our work. All commits go here. |
+| `nc` | Our work. All commits go here. |
 
 ## Taking a new upstream version, step by step
 
 1. `git fetch upstream --tags`
 2. `git switch upstream-main` and then `git merge --ff-only upstream/master`. This only moves the copy forward and never creates a commit.
-3. `git switch xplore`
+3. `git switch nc`
 4. Merge from upstream:
    - `git merge --no-ff <tag>` for a new release, e.g. `git merge --no-ff v1.7.6`;
    - `git merge --no-ff upstream/master` for fixes that are not released yet.
 
    Always use merge, never rebase.
 5. Resolve the conflicts using the rules below, then `git commit`. Name the upstream tag or commit in the message.
+   Afterwards run `git push origin nc upstream-main`.
 6. Build: `./gradlew assembleRelease`. See "Signing" below; the environment variables are listed there.
 7. Run `tools/audit-telemetry.sh --deps`. It must print "nothing found".
 8. Run the acceptance tests of every finished stage in `BRIEF-file-manager-xplore.md` and install the APK over the old one.
@@ -44,13 +47,14 @@ Our own files live in new files or packages and do not conflict. The upstream fi
 
 | File | Change | Why |
 |---|---|---|
-| `app/build.gradle` | `applicationId …files.smb`, `versionName …-smb`; Firebase plugin and deps, `dav4jvm`, `sshj`, `commons-net`, `ftpserver`, `mina` removed | own app id (installs next to the original); no telemetry; only SMB |
-| `app/src/main/AndroidManifest.xml` | label "Files SMB"; backup off; FTP/SFTP/WebDAV/FTP-server activities, services, receiver removed; `POST_NOTIFICATIONS`, `QUERY_ALL_PACKAGES`, `INSTALL_SHORTCUT` removed; Crashlytics meta-data removed | as above, fewer permissions |
+| `app/build.gradle` | `applicationId …files.smb` (kept from the earlier "Files SMB" builds, so updates install over them), `versionName …-nc`; Firebase plugin and deps, `dav4jvm`, `sshj`, `commons-net`, `ftpserver`, `mina` removed | own app id (installs next to the original); no telemetry; only SMB |
+| `app/src/main/AndroidManifest.xml` | receiver `nc.install.ApkBundleInstallReceiver` (hook); label "NC"; backup off; FTP/SFTP/WebDAV/FTP-server activities, services, receiver removed; `POST_NOTIFICATIONS`, `QUERY_ALL_PACKAGES`, `INSTALL_SHORTCUT` removed; Crashlytics meta-data removed | as above, fewer permissions |
 | `app/.../app/AppInitializers.kt` | `initializeFirebase()` empty; FTP/SFTP/WebDAV authenticators and FTP-server notification channel removed | no telemetry; only SMB |
 | `app/.../app/AppUpgraders.kt` | SFTP path migration removed | SFTP class no longer exists |
 | `app/.../about/AboutFragment.kt` | privacy-policy link (NONFREE block) removed | Play-store build only |
 | `app/.../coil/PathAttributesFetcher.kt`, `filelist/FileItemExtensions.kt`, `util/MediaMetadataRetrieverPathExtensions.kt` | `isFtpPath` checks removed | FTP class no longer exists |
-| `app/.../filelist/FileListFragment.kt` | `ensureNotificationPermission()` does nothing | no notification permission prompt |
+| `app/.../filelist/FileListFragment.kt` | `ensureNotificationPermission()` does nothing; in `openFile()`, a call to `nc.install.ApkBundleOpener` before the APK check | no notification permission prompt; hook for installing APK bundles |
+| `app/.../filejob/FileJobService.kt` | public `start(job, context)` in the companion | hook: jobs of the fork's own packages run in the existing job service |
 | `app/.../navigation/NavigationItems.kt` | FTP-server menu entry removed | FTP server removed |
 | `app/.../provider/FileSystemProviders.kt` | FTP/SFTP/WebDAV providers not installed | only SMB |
 | `app/.../provider/common/FutureExtensions.kt` | `Promise.asFuture()` (sshj) removed | sshj removed |
@@ -59,6 +63,15 @@ Our own files live in new files or packages and do not conflict. The upstream fi
 | Deleted | `provider/ftp/*`, `provider/sftp/*`, `provider/webdav/*`, `ftpserver/*`, `storage/Edit{Ftp,Sftp,WebDav}Server*`, `storage/{Ftp,Sftp,WebDav}Server*`, `nonfree/*`, `at/bitfire/dav4jvm/*`, `net/schmizz/sshj/*` | only SMB, no telemetry |
 
 Note: `BRIEF-file-manager-xplore.md` says to keep FTP, SFTP and WebDAV. The earlier "Files SMB" work had already removed them, and that state was kept when this fork was set up. To bring them back, take those files from `upstream-main` and undo the matching lines in the table.
+
+## Our own code
+
+These files are new, so upstream merges never conflict with them:
+
+| Path | What |
+|---|---|
+| `app/.../nc/install/` | installing apps split into several APKs: `.apks`, `.xapk`, `.apkm`, or a `.zip` whose first entry is an APK. The APKs are streamed into one `PackageInstaller` session. Native splits for other processors are skipped. OBB data is not copied. |
+| `app/src/main/res/values/strings_nc.xml`, `values-ro/strings_nc.xml` | strings of the fork's features (EN, RO) |
 
 ## Signing (always the same key)
 

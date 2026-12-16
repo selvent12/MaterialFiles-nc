@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nc fork: strings of the fork's own features (kept apart from upstream strings.xml) -->
+<resources>
+    <string name="nc_install_bundle_title">Instalare aplicație</string>
+    <string name="nc_install_bundle_message_format">%1$s conține o aplicație Android formată din mai multe fișiere APK. O instalezi?</string>
+    <string name="nc_install_bundle_install">Instalează</string>
+    <string name="nc_install_bundle_open_archive">Deschide ca arhivă</string>
+    <string name="nc_install_bundle_notification_title_format">Se pregătește %1$s pentru instalare</string>
+    <string name="nc_install_bundle_confirm_title_format">Instalare %1$s</string>
+    <string name="nc_install_bundle_confirm_text">Atinge pentru a confirma instalarea</string>
+    <string name="nc_install_bundle_done_format">Instalat din %1$s</string>
+    <string name="nc_install_bundle_cancelled">Instalare anulată</string>
+    <string name="nc_install_bundle_failed_format">Nu s-a putut instala %1$s: %2$s</string>
+    <string name="nc_install_bundle_no_apk_format">Nu s-a găsit în %1$s niciun APK pentru acest dispozitiv</string>
+    <string name="nc_install_bundle_obb_skipped_format">%1$s conține și date de joc (OBB), care nu se copiază</string>
+</resources>

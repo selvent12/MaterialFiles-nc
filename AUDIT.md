@@ -2,7 +2,7 @@
 
 Run it again after every merge from upstream: `tools/audit-telemetry.sh --deps`. It exits with 0 when nothing is found.
 
-## Result: 2026-12-16, branch `xplore` (v1.7.5 + upstream/master 93c33396)
+## Result: 2026-12-16, branch `nc` (v1.7.5 + upstream/master 93c33396)
 
 The audit looked for analytics, crash reporters that upload, Firebase, Google Play services, ads, update checks, and HTTP connections the app opens on its own.
 

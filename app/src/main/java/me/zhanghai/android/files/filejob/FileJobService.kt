@@ -139,6 +139,11 @@ class FileJobService : Service() {
             startJob(MoveFileJob(sources, targetDirectory), context)
         }
 
+        // nc: lets jobs from the fork's own packages run here (e.g. installing APK bundles)
+        fun start(job: FileJob, context: Context) {
+            startJob(job, context)
+        }
+
         fun installApk(file: Path, context: Context) {
             startJob(InstallApkJob(file), context)
         }

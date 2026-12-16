@@ -22,7 +22,7 @@ android {
         //noinspection OldTargetApi
         targetSdk 36
         versionCode 40
-        versionName '1.7.5-smb'
+        versionName '1.7.5-nc'
         resValue 'string', 'app_version', versionName + ' (' + versionCode + ')'
         buildConfigField 'String', 'FILE_PROVIDIER_AUTHORITY', 'APPLICATION_ID + ".file_provider"'
         resValue 'string', 'app_provider_authority', applicationId + '.app_provider'

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Telemetry audit for this fork (Files SMB / xplore). Run it after every merge from upstream:
+# Telemetry audit for this fork (NC). Run it after every merge from upstream:
 #   tools/audit-telemetry.sh           source, manifest and Gradle files
 #   tools/audit-telemetry.sh --deps    also the resolved release dependencies (needs a working Gradle build)
 # Exit code 0 = nothing found, 1 = something to look at (the matches are printed).

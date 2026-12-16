@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nc fork: strings of the fork's own features (kept apart from upstream strings.xml) -->
+<resources>
+    <string name="nc_install_bundle_title">Install app</string>
+    <string name="nc_install_bundle_message_format">%1$s holds an Android app made of several APK files. Install it?</string>
+    <string name="nc_install_bundle_install">Install</string>
+    <string name="nc_install_bundle_open_archive">Open as archive</string>
+    <string name="nc_install_bundle_notification_title_format">Preparing %1$s for installation</string>
+    <string name="nc_install_bundle_confirm_title_format">Install %1$s</string>
+    <string name="nc_install_bundle_confirm_text">Tap to confirm the installation</string>
+    <string name="nc_install_bundle_done_format">Installed from %1$s</string>
+    <string name="nc_install_bundle_cancelled">Installation cancelled</string>
+    <string name="nc_install_bundle_failed_format">Could not install %1$s: %2$s</string>
+    <string name="nc_install_bundle_no_apk_format">No APK for this device was found in %1$s</string>
+    <string name="nc_install_bundle_obb_skipped_format">%1$s also holds game data (OBB), which is not copied</string>
+</resources>

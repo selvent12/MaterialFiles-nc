@@ -45,7 +45,7 @@
         android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="false"
         android:icon="@mipmap/launcher_icon"
-        android:label="Files SMB"
+        android:label="NC"
         android:networkSecurityConfig="@xml/netework_security_config"
         android:requestLegacyExternalStorage="true"
         android:requestRawExternalStorageAccess="true"
@@ -357,5 +357,10 @@
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <receiver android:name="me.zhanghai.android.files.filejob.FileJobReceiver" />
+
+        <!-- nc: result of installing an APK bundle -->
+        <receiver
+            android:name="me.zhanghai.android.files.nc.install.ApkBundleInstallReceiver"
+            android:exported="false" />
     </application>
 </manifest>

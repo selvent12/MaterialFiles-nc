@@ -1211,6 +1211,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
             return
         }
+        // nc: apps split into several APKs (.apks, .xapk, .apkm, a .zip of APKs)
+        if (me.zhanghai.android.files.nc.install.ApkBundleOpener.open(this, file) {
+                if (file.isListable) navigateTo(file.listablePath) else openFileWithIntent(file, false)
+            }) {
+            return
+        }
         if (file.mimeType.isApk) {
             openApk(file)
             return
@@ -1552,7 +1558,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun ensureNotificationPermission() {
-        // Files SMB: fara permisiunea de notificari; operatiile ruleaza oricum in fundal.
+        // NC: fara permisiunea de notificari; operatiile ruleaza oricum in fundal.
         return
     }
 
