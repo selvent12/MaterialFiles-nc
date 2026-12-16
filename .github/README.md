@@ -58,9 +58,14 @@ I wanted that feeling back on the devices I use now: a phone in my pocket and a 
 
 ## Download
 
-There is no published release yet; build the APK from source (below).
+Get the APK from the **[latest release](https://github.com/selvent12/MaterialFiles-nc/releases/latest)**. The same APK works on phones, tablets and Android TV (Android 6.0 or newer).
 
-NC uses its own application id (`me.zhanghai.android.files.smb`), so it installs next to Material Files instead of replacing it.
+- NC uses its own application id (`me.zhanghai.android.files.smb`), so it installs next to Material Files instead of replacing it.
+- Every release is signed with the same key, so a new version installs over the old one and keeps your settings. The signing certificate's SHA-256 fingerprint is
+  `36:8C:64:C9:9C:F7:FF:C5:77:76:A4:4A:5B:03:64:66:2E:3D:E0:3A:7C:DF:7C:1D:48:B7:07:C7:E5:32:C2:8A`.
+- On Android TV, sideload it with a file manager or `adb install`; your TV may ask you to allow installs from that source.
+
+You can also build it yourself (below).
 
 ## Building
 
