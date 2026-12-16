@@ -66,7 +66,10 @@ val navigationItems: List<NavigationItem?>
 private val storageItems: List<NavigationItem>
     @Size(min = 0)
     get() =
-        Settings.STORAGES.valueCompat.filter { it.isVisible }.map {
+        // nc: "Root" only on a rooted device
+        Settings.STORAGES.valueCompat.filter {
+            it.isVisible && me.zhanghai.android.files.nc.root.RootDetector.showsStorage(it)
+        }.map {
             if (it.path != null) PathStorageItem(it) else IntentStorageItem(it)
         }
 
@@ -363,7 +366,8 @@ private val menuItems: List<NavigationItem>
         ),
         IntentMenuItem(
             R.drawable.about_icon_white_24dp, R.string.navigation_about,
-            AboutActivity::class.createIntent()
+            // nc: NC's own About screen
+            me.zhanghai.android.files.nc.about.NcAboutActivity::class.createIntent()
         )
     )
 

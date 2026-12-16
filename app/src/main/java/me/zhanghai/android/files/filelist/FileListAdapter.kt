@@ -201,6 +201,8 @@ class FileListAdapter(
                 }
             }
             popupMenu = PopupMenu(menuButton.context, menuButton)
+                // nc: "Select" first, for remote controls
+                .apply { me.zhanghai.android.files.nc.tv.TvKeys.addSelectItem(menu) }
                 .apply { inflate(R.menu.file_item) }
             menuButton.setOnClickListener { popupMenu.show() }
         }
@@ -253,6 +255,10 @@ class FileListAdapter(
             }
         }
         holder.iconLayout.setOnClickListener { selectFile(file) }
+        // nc: Menu / OK held on a remote opens the file's menu, which can also select it
+        me.zhanghai.android.files.nc.tv.TvKeys.bindFileItem(holder.itemLayout, holder.popupMenu) {
+            selectFile(file)
+        }
         val iconRes = file.mimeType.iconRes
         holder.iconImage.apply {
             isVisible = true

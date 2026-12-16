@@ -47,16 +47,16 @@
       -->
     <application
         android:allowBackup="false"
-        android:banner="@drawable/banner"
+        android:banner="@drawable/nc_banner"
         android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="false"
-        android:icon="@mipmap/launcher_icon"
-        android:label="NC"
+        android:icon="@mipmap/nc_launcher_icon"
+        android:label="@string/nc_app_name"
         android:networkSecurityConfig="@xml/netework_security_config"
         android:requestLegacyExternalStorage="true"
         android:requestRawExternalStorageAccess="true"
         android:resizeableActivity="true"
-        android:roundIcon="@mipmap/launcher_icon"
+        android:roundIcon="@mipmap/nc_launcher_icon"
         android:supportsRtl="true"
         android:theme="@style/Theme.MaterialFiles"
         android:usesCleartextTraffic="true"
@@ -255,6 +255,13 @@
 
         <activity
             android:name="me.zhanghai.android.files.about.AboutActivity"
+            android:label="@string/about_title"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MaterialFiles" />
+
+        <!-- nc: About of NC, opened from the drawer instead of AboutActivity -->
+        <activity
+            android:name="me.zhanghai.android.files.nc.about.NcAboutActivity"
             android:label="@string/about_title"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MaterialFiles" />

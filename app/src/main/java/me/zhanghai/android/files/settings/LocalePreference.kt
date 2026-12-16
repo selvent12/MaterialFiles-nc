@@ -44,7 +44,9 @@ class LocalePreference : ListPreference {
     init {
         val context = context
         val systemDefaultEntry = context.getString(R.string.system_default)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        // nc: always NC's own short list (System default / English / Română); the system page
+        // also offers every region ("English (Romania)", ...)
+        if (false && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Prefer using the system setting because it has better support for locales.
             intent = Intent(
                 Settings.ACTION_APP_LOCALE_SETTINGS,
@@ -71,8 +73,9 @@ class LocalePreference : ListPreference {
     private val Locale.sentenceCasedLocalizedDisplayName: String
         // See com.android.internal.app.LocaleHelper.toSentenceCase() for a proper case conversion
         // implementation which requires android.icu.text.CaseMap that's only available on API 29+.
+        // nc: the language only, without the region
         @Suppress("DEPRECATION")
-        get() = getDisplayName(this).capitalize(this)
+        get() = getDisplayLanguage(this).capitalize(this)
 
     override fun getPersistedString(defaultReturnValue: String?): String =
         applicationLocale?.toLanguageTag() ?: VALUE_SYSTEM_DEFAULT
@@ -89,7 +92,6 @@ class LocalePreference : ListPreference {
     private var applicationLocale: Locale?
         get() = LocaleManagerCompat.getApplicationLocales(application).toList().firstOrNull()
         set(value) {
-            check(Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
             if (value == applicationLocale) {
                 return
             }
@@ -98,7 +100,12 @@ class LocalePreference : ListPreference {
             } else {
                 LocaleListCompat.getEmptyLocaleList()
             }
-            setApplicationLocalesPre33(locales)
+            // nc: Android 13+ keeps the app's language itself
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                me.zhanghai.android.files.nc.settings.NcLocales.setApplicationLocales(locales)
+            } else {
+                setApplicationLocalesPre33(locales)
+            }
         }
 
     override fun onClick() {

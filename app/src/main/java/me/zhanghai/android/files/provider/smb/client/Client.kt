@@ -641,7 +641,10 @@ object Client {
         }
         val address = addresses.firstOrNull { it is Inet4Address } ?: addresses.first()
         if (!address.isLocalNetworkAddress) {
-            throw ClientException("Only local network SMB servers are allowed: $hostName")
+            throw ClientException(
+                "Only local network SMB servers are allowed: $hostName",
+                me.zhanghai.android.files.nc.smb.SmbNotLocalException(hostName)
+            )
         }
         return address.hostAddress!!
     }

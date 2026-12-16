@@ -12,6 +12,8 @@ import android.content.IntentSender
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.app.BackgroundActivityStarter
 import me.zhanghai.android.files.util.showToast
@@ -23,7 +25,12 @@ import me.zhanghai.android.files.util.showToast
 class ApkBundleInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: ""
-        when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            PendingInstallConfirmation.clear(sessionId)
+        }
+        when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
@@ -31,6 +38,9 @@ class ApkBundleInstallReceiver : BroadcastReceiver() {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 } ?: return
+                if (!isInForeground) {
+                    PendingInstallConfirmation.put(sessionId, confirm)
+                }
                 BackgroundActivityStarter.startActivity(
                     confirm,
                     context.getString(R.string.nc_install_bundle_confirm_title_format, fileName),
@@ -54,6 +64,11 @@ class ApkBundleInstallReceiver : BroadcastReceiver() {
             }
         }
     }
+
+    private val isInForeground: Boolean
+        get() = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(
+            Lifecycle.State.STARTED
+        )
 
     companion object {
         private const val EXTRA_FILE_NAME = "me.zhanghai.android.files.nc.extra.FILE_NAME"

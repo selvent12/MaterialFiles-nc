@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nc fork: licenses of NC itself; shown before those of Material Files (licenses.xml) -->
+<notices>
+
+    <notice>
+        <name>NC</name>
+        <url>https://github.com/selvent12/MaterialFiles-nc</url>
+        <copyright>Copyright 2026 selvent12. Fork of Material Files, Copyright 2018 Hai Zhang.</copyright>
+        <license>GNU General Public License 3.0</license>
+    </notice>
+</notices>

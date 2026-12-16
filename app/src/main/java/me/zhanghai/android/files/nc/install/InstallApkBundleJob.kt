@@ -11,10 +11,12 @@ import android.widget.Toast
 import java8.nio.file.Path
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.compat.mainExecutorCompat
+import me.zhanghai.android.files.file.asFileSize
 import me.zhanghai.android.files.filejob.FileJob
 import me.zhanghai.android.files.filejob.FileJobReceiver
 import me.zhanghai.android.files.filejob.fileJobNotificationTemplate
 import me.zhanghai.android.files.filejob.getString
+import me.zhanghai.android.files.nc.jobs.JobProgress
 import me.zhanghai.android.files.provider.common.newInputStream
 import me.zhanghai.android.files.provider.common.size
 import me.zhanghai.android.files.util.showToast
@@ -114,16 +116,26 @@ class InstallApkBundleJob(private val file: Path) : FileJob() {
             service, id + 1, FileJobReceiver.createIntent(id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val title = getString(R.string.nc_install_bundle_notification_title_format, fileName)
+        val progress = if (total > 0) {
+            (read * PROGRESS_MAX / total).toInt().coerceIn(0, PROGRESS_MAX)
+        } else {
+            0
+        }
         val notification = fileJobNotificationTemplate.createBuilder(service).apply {
-            setContentTitle(getString(R.string.nc_install_bundle_notification_title_format, fileName))
+            setContentTitle(title)
             if (total > 0) {
-                setProgress(PROGRESS_MAX, (read * PROGRESS_MAX / total).toInt().coerceIn(0, PROGRESS_MAX), false)
+                setProgress(PROGRESS_MAX, progress, false)
             } else {
                 setProgress(0, 0, true)
             }
             addAction(R.drawable.close_icon_white_24dp, getString(android.R.string.cancel), cancel)
         }.build()
         service.notificationManager.notify(id, notification)
+        // The same progress inside the app (Android TV hides notifications).
+        val sizes = read.asFileSize().formatHumanReadable(service) +
+            if (total > 0) " / " + total.asFileSize().formatHumanReadable(service) else ""
+        JobProgress.publish(this, title, sizes, PROGRESS_MAX, progress, total <= 0, true)
     }
 
     private fun toast(text: CharSequence) {

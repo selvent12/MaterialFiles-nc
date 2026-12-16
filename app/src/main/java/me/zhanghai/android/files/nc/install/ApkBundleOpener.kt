@@ -74,5 +74,6 @@ object ApkBundleOpener {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+            .also { me.zhanghai.android.files.nc.tv.TvUi.focusMainButton(it) }
     }
 }

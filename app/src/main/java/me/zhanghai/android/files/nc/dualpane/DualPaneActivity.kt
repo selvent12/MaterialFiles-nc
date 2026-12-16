@@ -4,10 +4,15 @@
 
 package me.zhanghai.android.files.nc.dualpane
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Environment
+import android.view.FocusFinder
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.MotionEvent
@@ -22,6 +27,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import java8.nio.file.Path
@@ -34,10 +40,13 @@ import me.zhanghai.android.files.filelist.FileListFragment
 import me.zhanghai.android.files.filelist.name
 import me.zhanghai.android.files.filelist.toUserFriendlyString
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
+import me.zhanghai.android.files.nc.install.PendingInstallConfirmation
 import me.zhanghai.android.files.nc.jobs.JobProgress
+import me.zhanghai.android.files.nc.tv.TvUi
 import me.zhanghai.android.files.util.createIntent
 import me.zhanghai.android.files.util.getColorByAttr
 import me.zhanghai.android.files.util.putArgs
+import me.zhanghai.android.files.util.supportsExternalStorageManager
 import java.net.URI
 
 /**
@@ -55,11 +64,40 @@ class DualPaneActivity : AppActivity() {
     private val frames = arrayOfNulls<PaneFrame>(2)
     private var tabLayout: TabLayout? = null
     private var jobProgressBand: JobProgressBand? = null
+    // Only pane A asks for storage access (see DualPane.asksPermissions); both panes reload once
+    // it is granted.
+    private var hadStorageAccess = true
 
     private var activePane = 0
 
-    private val isWide: Boolean
+    /** Whether the screen is wide enough for two panes side by side. */
+    private val isWideEnough: Boolean
         get() = resources.configuration.screenWidthDp >= WIDE_SCREEN_WIDTH_DP
+
+    private val isPortrait: Boolean
+        get() = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+
+    /**
+     * Two panes side by side: on a wide screen held sideways, or held upright (a tablet) when the
+     * user asked for it. Otherwise tabs A / B switch between the panes.
+     */
+    private val isWide: Boolean by lazy {
+        isWideEnough && (!isPortrait || getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+            .getBoolean(KEY_SIDE_BY_SIDE_IN_PORTRAIT, false))
+    }
+
+    /** The "side by side" choice exists only where it changes something. */
+    internal val canChooseSideBySide: Boolean
+        get() = isWideEnough && isPortrait
+
+    internal val isSideBySide: Boolean
+        get() = isWide
+
+    internal fun setSideBySideInPortrait(sideBySide: Boolean) {
+        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE).edit()
+            .putBoolean(KEY_SIDE_BY_SIDE_IN_PORTRAIT, sideBySide).apply()
+        recreate()
+    }
 
     /** Back callbacks of each list, in the order they were added. */
     private val backCallbacks = mutableMapOf<Fragment, MutableList<OnBackPressedCallback>>()
@@ -80,9 +118,14 @@ class DualPaneActivity : AppActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(TvUi.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        hadStorageAccess = hasStorageAccess()
         val preferences = getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
         activePane = savedInstanceState?.getInt(STATE_ACTIVE_PANE)
             ?: preferences.getInt(KEY_ACTIVE_PANE, 0).coerceIn(0, 1)
@@ -110,11 +153,23 @@ class DualPaneActivity : AppActivity() {
                     as FileListFragment?
             }
         }
-        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, newFocus ->
-            if (newFocus != null) {
-                frames.indexOfFirst { it != null && it.isAncestorOf(newFocus) }
-                    .takeIf { it >= 0 }?.let { setActivePane(it) }
+        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { oldFocus, newFocus ->
+            if (newFocus == null) {
+                return@addOnGlobalFocusChangeListener
             }
+            val newPane = frames.indexOfFirst { it != null && it.isAncestorOf(newFocus) }
+            if (newPane < 0) {
+                return@addOnGlobalFocusChangeListener
+            }
+            // When the focused view goes away (e.g. its folder was left for an empty one),
+            // Android focuses the first view on the screen, which may be in the other pane.
+            // Keep the focus in the pane the user was in.
+            val focusWasLost = oldFocus == null || !oldFocus.isAttachedToWindow
+            if (focusWasLost && newPane != activePane) {
+                frames[activePane]?.let { frame -> frame.post { frame.requestFocus() } }
+                return@addOnGlobalFocusChangeListener
+            }
+            setActivePane(newPane)
         }
         showActivePane()
         JobProgress.liveData.observe(this) { jobProgressBand?.update(it) }
@@ -173,9 +228,8 @@ class DualPaneActivity : AppActivity() {
             )
         )
         if (!wide) {
-            val tabs = TabLayout(this).apply {
-                tabGravity = TabLayout.GRAVITY_FILL
-                tabMode = TabLayout.MODE_FIXED
+            val tabs = (layoutInflater.inflate(R.layout.nc_dual_pane_tabs, root, false)
+                as TabLayout).apply {
                 addTab(newTab())
                 addTab(newTab())
                 addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
@@ -255,6 +309,49 @@ class DualPaneActivity : AppActivity() {
     override fun onResume() {
         super.onResume()
         updateTabs()
+        val hasStorageAccess = hasStorageAccess()
+        if (hasStorageAccess && !hadStorageAccess) {
+            for (index in 0..1) {
+                paneToolbar(index)?.menu?.performIdentifierAction(R.id.action_refresh, 0)
+            }
+        }
+        hadStorageAccess = hasStorageAccess
+        PendingInstallConfirmation.showIfPending(this)
+    }
+
+    private fun hasStorageAccess(): Boolean =
+        if (Environment::class.supportsExternalStorageManager()) {
+            Environment.isExternalStorageManager()
+        } else {
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+
+    private fun paneToolbar(index: Int): Toolbar? =
+        panes[index]?.view?.findViewById(R.id.toolbar)
+
+    // The Menu key of a remote opens the active pane's "⋮" menu (on a file it opens the file's
+    // menu instead, see TvKeys).
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_MENU) {
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_MENU) {
+            val toolbar = paneToolbar(activePane)
+            if (toolbar != null && !event.isCanceled) {
+                if (toolbar.isOverflowMenuShowing) {
+                    toolbar.hideOverflowMenu()
+                } else {
+                    toolbar.showOverflowMenu()
+                }
+            }
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     override fun onPause() {
@@ -337,6 +434,7 @@ class DualPaneActivity : AppActivity() {
                 chooseDestination()
             }
             .show()
+            .also { TvUi.focusMainButton(it) }
         return true
     }
 
@@ -366,6 +464,34 @@ class DualPaneActivity : AppActivity() {
             }
             return super.onInterceptTouchEvent(event)
         }
+
+        override fun focusSearch(focused: View?, direction: Int): View? {
+            val next = searchInPanes(focused, direction)
+            // An empty list can take the focus but shows nothing: search again without it.
+            if (next == null || !next.isEmptyList() || !next.isFocusable) {
+                return next
+            }
+            next.isFocusable = false
+            try {
+                return searchInPanes(focused, direction) ?: focused
+            } finally {
+                next.isFocusable = true
+            }
+        }
+
+        // Up and down stay inside the pane; only left and right go to the other pane.
+        private fun searchInPanes(focused: View?, direction: Int): View? {
+            val next = super.focusSearch(focused, direction) ?: return null
+            if ((direction == View.FOCUS_UP || direction == View.FOCUS_DOWN) && focused != null &&
+                !isAncestorOf(next) && frames.any { it?.isAncestorOf(next) == true }
+            ) {
+                return FocusFinder.getInstance().findNextFocus(this, focused, direction) ?: focused
+            }
+            return next
+        }
+
+        private fun View.isEmptyList(): Boolean =
+            this is RecyclerView && (adapter?.itemCount ?: 0) == 0
 
         fun isAncestorOf(view: View): Boolean {
             var parent = view.parent
@@ -404,6 +530,7 @@ class DualPaneActivity : AppActivity() {
 
         private const val PREFERENCES_NAME = "nc_dual_pane"
         private const val KEY_ACTIVE_PANE = "active_pane"
+        private const val KEY_SIDE_BY_SIDE_IN_PORTRAIT = "side_by_side_in_portrait"
         private val PANE_KEYS = arrayOf("pane_a_path", "pane_b_path")
         private val PANE_TAGS = arrayOf("nc_pane_a", "nc_pane_b")
         private val PANE_LABELS = arrayOf("A", "B")
@@ -454,8 +581,15 @@ object DualPane {
         val menu = toolbar.menu
         val homeItem = menu.add(Menu.NONE, android.R.id.home, Menu.NONE, "")
             .apply { isVisible = false }
-        @Suppress("DEPRECATION")
-        toolbar.setOnMenuItemClickListener { fragment.onOptionsItemSelected(it) }
+        val host = fragment.activity as DualPaneActivity
+        toolbar.setOnMenuItemClickListener {
+            if (it.itemId == R.id.nc_action_side_by_side) {
+                host.setSideBySideInPortrait(!it.isChecked)
+                return@setOnMenuItemClickListener true
+            }
+            @Suppress("DEPRECATION")
+            fragment.onOptionsItemSelected(it)
+        }
         @Suppress("DEPRECATION")
         toolbar.setNavigationOnClickListener { fragment.onOptionsItemSelected(homeItem) }
         // Like an activity menu, created once the list is set up (it reads the list's state).
@@ -467,6 +601,15 @@ object DualPane {
             fragment.onCreateOptionsMenu(menu, fragment.requireActivity().menuInflater)
             @Suppress("DEPRECATION")
             fragment.onPrepareOptionsMenu(menu)
+            if (host.canChooseSideBySide) {
+                menu.add(
+                    Menu.NONE, R.id.nc_action_side_by_side, Menu.CATEGORY_SECONDARY,
+                    R.string.nc_dual_pane_side_by_side
+                ).apply {
+                    isCheckable = true
+                    isChecked = host.isSideBySide
+                }
+            }
         }
         return true
     }

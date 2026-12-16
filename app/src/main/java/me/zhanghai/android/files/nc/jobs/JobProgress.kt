@@ -16,6 +16,8 @@ import me.zhanghai.android.files.app.application
 import me.zhanghai.android.files.filejob.FileJob
 import me.zhanghai.android.files.filelist.name
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
+import java.io.InterruptedIOException
+import java.nio.channels.ClosedByInterruptException
 
 /** What a running file job shows: the same title, text and progress as its notification. */
 data class JobState(
@@ -71,6 +73,22 @@ object JobProgress {
                 job.id, title, text, max, progress, indeterminate, cancelable
             )
             _liveData.postValue(states.values.toList())
+        }
+    }
+
+    /**
+     * Whether [error] means the job was stopped by Cancel. Cancel interrupts the job's thread,
+     * which shows up as an [InterruptedIOException], or as a [ClosedByInterruptException] when it
+     * happens inside a channel transfer, possibly wrapped by the file system.
+     */
+    fun isCancellation(error: Throwable?): Boolean {
+        error ?: return false
+        if (Thread.currentThread().isInterrupted) {
+            return true
+        }
+        return generateSequence(error) { it.cause }.take(16).any {
+            it is InterruptedIOException || it is ClosedByInterruptException ||
+                it is InterruptedException
         }
     }
 

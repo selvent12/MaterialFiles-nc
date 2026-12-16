@@ -125,8 +125,20 @@ object AppsFileSystemProvider : FileSystemProvider(), PathObservableProvider {
         options: Set<OpenOption>,
         vararg attributes: FileAttribute<*>
     ): SeekableByteChannel {
-        file.asAppsPath()
-        throw UnsupportedOperationException()
+        val path = file.asAppsPath()
+        val openOptions = options.toOpenOptions()
+        if (openOptions.write || openOptions.append) {
+            throw ReadOnlyFileSystemException(path.toString())
+        }
+        return when (val node = AppsNode.of(path)) {
+            is AppsNode.Directory -> throw IsDirectoryException(path.toString())
+            // A split app is a zip written while it is read: it has no random access.
+            is AppsNode.App -> if (node.app.isSplit) {
+                throw IOException("A split app can only be copied: $path")
+            } else {
+                ApkFileChannel(node.app.apkFiles[0])
+            }
+        }
     }
 
     @Throws(IOException::class)

@@ -21,8 +21,8 @@ android {
         // Not supporting the ACCESS_LOCAL_NETWORK runtime permission yet.
         //noinspection OldTargetApi
         targetSdk 36
-        versionCode 40
-        versionName '1.7.5-nc'
+        versionCode 41
+        versionName '0.7.5'
         resValue 'string', 'app_version', versionName + ' (' + versionCode + ')'
         buildConfigField 'String', 'FILE_PROVIDIER_AUTHORITY', 'APPLICATION_ID + ".file_provider"'
         resValue 'string', 'app_provider_authority', applicationId + '.app_provider'
@@ -41,6 +41,9 @@ android {
     }
     androidResources {
         generateLocaleConfig true
+        // nc: Romanian when Android is set to Romanian, English for any other language (also
+        // what Settings > Language offers)
+        localeFilters += ['en', 'ro']
     }
     compileOptions {
         coreLibraryDesugaringEnabled true

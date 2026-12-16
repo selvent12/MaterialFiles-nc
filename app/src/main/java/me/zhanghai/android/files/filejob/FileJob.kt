@@ -30,11 +30,14 @@ abstract class FileJob {
         } catch (e: Exception) {
             ncError = e
             e.printStackTrace()
-            service.showToast(e.toString())
+            // nc: a job stopped by Cancel is not an error
+            if (!me.zhanghai.android.files.nc.jobs.JobProgress.isCancellation(e)) {
+                service.showToast(e.toString())
+            }
         } finally {
             service.notificationManager.cancel(id)
             me.zhanghai.android.files.nc.jobs.JobProgress.finished(
-                this, ncError, ncError is InterruptedIOException
+                this, ncError, me.zhanghai.android.files.nc.jobs.JobProgress.isCancellation(ncError)
             )
         }
     }

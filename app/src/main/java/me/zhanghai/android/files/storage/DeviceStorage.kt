@@ -78,8 +78,9 @@ data class PrimaryStorageVolume(
         @DrawableRes
         get() = R.drawable.sd_card_icon_white_24dp
 
+    // nc: in the app's language (Android's description follows the system language)
     override fun getDefaultName(context: Context): String =
-        storageVolume.getDescriptionCompat(context)
+        context.getString(R.string.nc_storage_primary_name)
 
     override val linuxPath: String
         get() = storageVolume.pathCompat

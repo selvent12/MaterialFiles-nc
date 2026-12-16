@@ -3,4 +3,6 @@
 <resources>
     <item name="nc_pane_a" type="id" />
     <item name="nc_pane_b" type="id" />
+    <item name="nc_action_select" type="id" />
+    <item name="nc_action_side_by_side" type="id" />
 </resources>

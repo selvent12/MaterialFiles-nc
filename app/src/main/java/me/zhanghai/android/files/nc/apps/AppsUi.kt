@@ -157,6 +157,7 @@ object AppDetailsDialog {
                 )
             }
             .show()
+            .also { me.zhanghai.android.files.nc.tv.TvUi.focusMainButton(it) }
     }
 
     private fun start(context: Context, intent: Intent) {
