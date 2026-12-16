@@ -16,8 +16,12 @@ object TvUi {
     /** Text is read from a sofa: this much larger than the user's own text size. */
     private const val FONT_SCALE = 1.25f
 
+    /**
+     * Asks through the application context: [wrap] runs before the activity has its base context,
+     * and since Android 17 UiModeManager uses the context it belongs to, so it would crash there.
+     */
     fun isTv(context: Context): Boolean =
-        context.getSystemService<UiModeManager>()?.currentModeType ==
+        context.applicationContext.getSystemService<UiModeManager>()?.currentModeType ==
             Configuration.UI_MODE_TYPE_TELEVISION
 
     /**
