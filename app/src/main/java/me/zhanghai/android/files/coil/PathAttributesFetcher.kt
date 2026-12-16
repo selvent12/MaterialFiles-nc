@@ -70,6 +70,9 @@ class PathAttributesFetcher(
 ) : Fetcher {
     override suspend fun fetch(): FetchResult? {
         val (path, attributes) = data
+        // nc: icons of installed apps (apps://)
+        me.zhanghai.android.files.nc.apps.AppsIcons.fetch(path, options, imageLoader)
+            ?.let { return it }
         val (width, height) = options.size
         // @see android.provider.MediaStore.ThumbnailConstants.MINI_SIZE
         val isThumbnail = width is Dimension.Pixels && width.px <= 512

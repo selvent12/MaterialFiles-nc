@@ -13,4 +13,11 @@
     <string name="nc_install_bundle_failed_format">Could not install %1$s: %2$s</string>
     <string name="nc_install_bundle_no_apk_format">No APK for this device was found in %1$s</string>
     <string name="nc_install_bundle_obb_skipped_format">%1$s also holds game data (OBB), which is not copied</string>
+    <string name="nc_apps_title">Apps</string>
+    <string name="nc_apps_details_format">Package: %1$s\nVersion: %2$s (%3$d)\nSize: %4$s, APK files: %5$d\nInstalled: %6$s\nUpdated: %7$s\n\nTo export it, select it and copy it to any folder.</string>
+    <string name="nc_apps_open">Open</string>
+    <string name="nc_apps_uninstall">Uninstall</string>
+    <string name="nc_apps_system_info">App info</string>
+    <string name="nc_apps_not_installed">This app is no longer installed</string>
+    <string name="nc_apps_cannot_open">Cannot open this</string>
 </resources>

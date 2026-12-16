@@ -1,0 +1,90 @@
+/*
+ * nc fork: installed apps shown as files (apps:// provider).
+ */
+
+package me.zhanghai.android.files.nc.apps
+
+import android.os.Parcel
+import android.os.Parcelable
+import java8.nio.file.LinkOption
+import java8.nio.file.Path
+import java8.nio.file.WatchEvent
+import java8.nio.file.WatchKey
+import java8.nio.file.WatchService
+import me.zhanghai.android.files.provider.common.ByteString
+import me.zhanghai.android.files.provider.common.ByteStringListPath
+import java.io.File
+
+internal class AppsPath : ByteStringListPath<AppsPath> {
+    private val fileSystem: AppsFileSystem
+
+    constructor(fileSystem: AppsFileSystem, path: ByteString) : super(
+        AppsFileSystem.SEPARATOR, path
+    ) {
+        this.fileSystem = fileSystem
+    }
+
+    private constructor(
+        fileSystem: AppsFileSystem,
+        absolute: Boolean,
+        segments: List<ByteString>
+    ) : super(AppsFileSystem.SEPARATOR, absolute, segments) {
+        this.fileSystem = fileSystem
+    }
+
+    override fun isPathAbsolute(path: ByteString): Boolean =
+        !path.isEmpty() && path[0] == AppsFileSystem.SEPARATOR
+
+    override fun createPath(path: ByteString): AppsPath = AppsPath(fileSystem, path)
+
+    override fun createPath(absolute: Boolean, segments: List<ByteString>): AppsPath =
+        AppsPath(fileSystem, absolute, segments)
+
+    override val defaultDirectory: AppsPath
+        get() = fileSystem.rootDirectory
+
+    override fun getFileSystem(): AppsFileSystem = fileSystem
+
+    override fun getRoot(): AppsPath? = if (isAbsolute) fileSystem.rootDirectory else null
+
+    override fun toRealPath(vararg options: LinkOption): AppsPath = toAbsolutePath().normalize()
+
+    override fun toFile(): File {
+        throw UnsupportedOperationException()
+    }
+
+    override fun register(
+        watcher: WatchService,
+        events: Array<WatchEvent.Kind<*>>,
+        vararg modifiers: WatchEvent.Modifier
+    ): WatchKey {
+        throw UnsupportedOperationException()
+    }
+
+    /** The names of this path from the root, after resolving "." and "..". */
+    val nameStrings: List<String>
+        get() {
+            val path = toAbsolutePath().normalize()
+            return (0 until path.nameCount).map { path.getName(it).toString() }
+        }
+
+    private constructor(source: Parcel) : super(source) {
+        fileSystem = AppsFileSystemProvider.fileSystem
+    }
+
+    override fun writeToParcel(dest: Parcel, flags: Int) {
+        super.writeToParcel(dest, flags)
+    }
+
+    companion object {
+        @JvmField
+        val CREATOR = object : Parcelable.Creator<AppsPath> {
+            override fun createFromParcel(source: Parcel): AppsPath = AppsPath(source)
+
+            override fun newArray(size: Int): Array<AppsPath?> = arrayOfNulls(size)
+        }
+    }
+}
+
+val Path.isAppsPath: Boolean
+    get() = this is AppsPath

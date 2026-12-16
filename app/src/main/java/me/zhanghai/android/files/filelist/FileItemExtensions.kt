@@ -57,6 +57,10 @@ val FileItem.listablePath: Path
 // @see PathAttributesFetcher.fetch
 val FileItem.supportsThumbnail: Boolean
     get() {
+        // nc: icons of installed apps (apps://)
+        if (me.zhanghai.android.files.nc.apps.AppsIcons.supportsThumbnail(path, attributes)) {
+            return true
+        }
         if (path.isDocumentPath && attributes.documentSupportsThumbnail) {
             return true
         }

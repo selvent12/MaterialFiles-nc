@@ -48,15 +48,17 @@ Our own files live in new files or packages and do not conflict. The upstream fi
 | File | Change | Why |
 |---|---|---|
 | `app/build.gradle` | `applicationId …files.smb` (kept from the earlier "Files SMB" builds, so updates install over them), `versionName …-nc`; Firebase plugin and deps, `dav4jvm`, `sshj`, `commons-net`, `ftpserver`, `mina` removed | own app id (installs next to the original); no telemetry; only SMB |
-| `app/src/main/AndroidManifest.xml` | receiver `nc.install.ApkBundleInstallReceiver` (hook); label "NC"; backup off; FTP/SFTP/WebDAV/FTP-server activities, services, receiver removed; `POST_NOTIFICATIONS`, `QUERY_ALL_PACKAGES`, `INSTALL_SHORTCUT` removed; Crashlytics meta-data removed | as above, fewer permissions |
+| `app/src/main/AndroidManifest.xml` | receiver `nc.install.ApkBundleInstallReceiver` (hook); `REQUEST_DELETE_PACKAGES` added (uninstall button of apps://); label "NC"; backup off; FTP/SFTP/WebDAV/FTP-server activities, services, receiver removed; `POST_NOTIFICATIONS`, `INSTALL_SHORTCUT` removed; Crashlytics meta-data removed. `QUERY_ALL_PACKAGES` is back exactly as upstream has it | as above, fewer permissions; apps:// must see the installed apps |
 | `app/.../app/AppInitializers.kt` | `initializeFirebase()` empty; FTP/SFTP/WebDAV authenticators and FTP-server notification channel removed | no telemetry; only SMB |
 | `app/.../app/AppUpgraders.kt` | SFTP path migration removed | SFTP class no longer exists |
 | `app/.../about/AboutFragment.kt` | privacy-policy link (NONFREE block) removed | Play-store build only |
 | `app/.../coil/PathAttributesFetcher.kt`, `filelist/FileItemExtensions.kt`, `util/MediaMetadataRetrieverPathExtensions.kt` | `isFtpPath` checks removed | FTP class no longer exists |
-| `app/.../filelist/FileListFragment.kt` | `ensureNotificationPermission()` does nothing; in `openFile()`, a call to `nc.install.ApkBundleOpener` before the APK check | no notification permission prompt; hook for installing APK bundles |
+| `app/.../coil/PathAttributesFetcher.kt` | first line of `fetch()`: `nc.apps.AppsIcons.fetch(...)` | hook: app icons for the files of apps:// |
+| `app/.../filelist/FileItemExtensions.kt` | first line of `supportsThumbnail`: `nc.apps.AppsIcons.supportsThumbnail(...)` | hook: app icons for the files of apps:// |
+| `app/.../filelist/FileListFragment.kt` | `ensureNotificationPermission()` does nothing; in `openFile()`, a call to `nc.apps.AppDetailsDialog` and then one to `nc.install.ApkBundleOpener`, before the APK check | no notification permission prompt; hooks: details of an app in apps://, installing APK bundles |
 | `app/.../filejob/FileJobService.kt` | public `start(job, context)` in the companion | hook: jobs of the fork's own packages run in the existing job service |
-| `app/.../navigation/NavigationItems.kt` | FTP-server menu entry removed | FTP server removed |
-| `app/.../provider/FileSystemProviders.kt` | FTP/SFTP/WebDAV providers not installed | only SMB |
+| `app/.../navigation/NavigationItems.kt` | FTP-server menu entry removed; `nc.apps.AppsNavigationItem()` added before "Add storage" | FTP server removed; hook: "Apps" in the drawer |
+| `app/.../provider/FileSystemProviders.kt` | FTP/SFTP/WebDAV providers not installed; `nc.apps.AppsFileSystemProvider` installed | only SMB; hook: registers apps:// |
 | `app/.../provider/common/FutureExtensions.kt` | `Promise.asFuture()` (sshj) removed | sshj removed |
 | `app/.../provider/smb/client/Client.kt` | refuses SMB servers outside the local network (private, link-local, loopback, IPv6 ULA) | local network only |
 | `app/.../storage/AddStorageDialogFragment.kt` | FTP/SFTP/WebDAV entries removed | only SMB |
@@ -71,6 +73,8 @@ These files are new, so upstream merges never conflict with them:
 | Path | What |
 |---|---|
 | `app/.../nc/install/` | installing apps split into several APKs: `.apks`, `.xapk`, `.apkm`, or a `.zip` whose first entry is an APK. The APKs are streamed into one `PackageInstaller` session. Native splits for other processors are skipped. OBB data is not copied. |
+| `app/.../nc/apps/` | stage 1: installed apps as read-only files, under "Apps" in the drawer (`apps:///`; system apps in `apps:///System/`). One APK gives `Name_version.apk`. A split app gives `Name_version.zip` with all its APKs (STORED, written while it is read, so no temporary file). Exporting is the normal Copy, to any folder, USB stick or SMB share. Tapping an app shows its details: open, uninstall, app info. |
+| `app/src/main/res/drawable/nc_apps_icon_white_24dp.xml` | drawer icon of "Apps" |
 | `app/src/main/res/values/strings_nc.xml`, `values-ro/strings_nc.xml` | strings of the fork's features (EN, RO) |
 
 ## Signing (always the same key)

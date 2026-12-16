@@ -46,6 +46,8 @@ val navigationItems: List<NavigationItem?>
                 // to avoid confusion.
                 addAll(storageVolumeItems)
             }
+            // nc: installed apps as files (apps://)
+            add(me.zhanghai.android.files.nc.apps.AppsNavigationItem())
             add(AddStorageItem())
             val standardDirectoryItems = standardDirectoryItems
             if (standardDirectoryItems.isNotEmpty()) {

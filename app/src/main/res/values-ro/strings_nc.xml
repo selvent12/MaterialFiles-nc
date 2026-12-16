@@ -13,4 +13,11 @@
     <string name="nc_install_bundle_failed_format">Nu s-a putut instala %1$s: %2$s</string>
     <string name="nc_install_bundle_no_apk_format">Nu s-a găsit în %1$s niciun APK pentru acest dispozitiv</string>
     <string name="nc_install_bundle_obb_skipped_format">%1$s conține și date de joc (OBB), care nu se copiază</string>
+    <string name="nc_apps_title">Aplicații</string>
+    <string name="nc_apps_details_format">Pachet: %1$s\nVersiune: %2$s (%3$d)\nDimensiune: %4$s, fișiere APK: %5$d\nInstalată: %6$s\nActualizată: %7$s\n\nPentru export, selecteaz-o și copiaz-o în orice folder.</string>
+    <string name="nc_apps_open">Deschide</string>
+    <string name="nc_apps_uninstall">Dezinstalează</string>
+    <string name="nc_apps_system_info">Info aplicație</string>
+    <string name="nc_apps_not_installed">Aplicația nu mai este instalată</string>
+    <string name="nc_apps_cannot_open">Nu se poate deschide</string>
 </resources>

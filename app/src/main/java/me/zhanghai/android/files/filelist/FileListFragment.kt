@@ -1211,6 +1211,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
             return
         }
+        // nc: an installed app of apps:// shows its details
+        if (me.zhanghai.android.files.nc.apps.AppDetailsDialog.open(this, file)) {
+            return
+        }
         // nc: apps split into several APKs (.apks, .xapk, .apkm, a .zip of APKs)
         if (me.zhanghai.android.files.nc.install.ApkBundleOpener.open(this, file) {
                 if (file.isListable) navigateTo(file.listablePath) else openFileWithIntent(file, false)

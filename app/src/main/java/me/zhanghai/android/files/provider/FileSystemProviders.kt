@@ -34,6 +34,10 @@ object FileSystemProviders {
             FileSystemProvider.installProvider(ContentFileSystemProvider)
             FileSystemProvider.installProvider(DocumentFileSystemProvider)
             FileSystemProvider.installProvider(SmbFileSystemProvider)
+            // nc: installed apps as files (apps://)
+            FileSystemProvider.installProvider(
+                me.zhanghai.android.files.nc.apps.AppsFileSystemProvider
+            )
         }
         Files.installFileTypeDetector(AndroidFileTypeDetector)
     }
