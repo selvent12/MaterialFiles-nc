@@ -35,7 +35,7 @@ This fork must keep taking fixes from the original project, `zhanghai/MaterialFi
   - Delete the upstream file (`git rm`).
   - Keep `initializeFirebase()` as an empty function.
   - Keep the manifest entry that *removes* `FirebaseInitProvider` (`tools:node="remove"`).
-- **FTP / SFTP / WebDAV / FTP server** (files we deleted, see below): upstream changes to these files give "modify/delete" conflicts.
+- **WebDAV / FTP server** (files we deleted, see below): upstream changes to these files give "modify/delete" conflicts.
   - Keep them deleted (`git rm <file>`).
   - Keep their registrations out of the shared files: `FileSystemProviders`, `AppInitializers`, `AddStorageDialogFragment`, the manifest and `NavigationItems`.
 - **Dependency versions** in `build.gradle`: take upstream's version, unless the dependency is one we removed.
@@ -47,12 +47,10 @@ Our own files live in new files or packages and do not conflict. The upstream fi
 
 | File | Change | Why |
 |---|---|---|
-| `app/build.gradle` | `localeFilters += ['en', 'ro']` (only English and Romanian are packaged: Romanian when Android is in Romanian, English otherwise; Settings > Language offers the same two); `applicationId …files.smb` (kept from the earlier "Files SMB" builds, so updates install over them), NC's own version numbers (`versionName '0.7.5'`, `versionCode 41`); Firebase plugin and deps, `dav4jvm`, `sshj`, `commons-net`, `ftpserver`, `mina` removed | own app id (installs next to the original); no telemetry; only SMB |
-| `app/src/main/AndroidManifest.xml` | receiver `nc.install.ApkBundleInstallReceiver` and activity `nc.dualpane.DualPaneActivity` (hooks); `REQUEST_DELETE_PACKAGES` added (uninstall button of apps://); label `@string/nc_app_name`, icon / round icon `@mipmap/nc_launcher_icon`, TV banner `@drawable/nc_banner`; activity `nc.about.NcAboutActivity`; backup off; FTP/SFTP/WebDAV/FTP-server activities, services, receiver removed; `INSTALL_SHORTCUT` removed; Crashlytics meta-data removed. `QUERY_ALL_PACKAGES` and `POST_NOTIFICATIONS` are back exactly as upstream has them | as above, fewer permissions; apps:// must see the installed apps |
-| `app/.../app/AppInitializers.kt` | `initializeFirebase()` empty; FTP/SFTP/WebDAV authenticators and FTP-server notification channel removed | no telemetry; only SMB |
-| `app/.../app/AppUpgraders.kt` | SFTP path migration removed | SFTP class no longer exists |
+| `app/build.gradle` | `localeFilters += ['en', 'ro']` (only English and Romanian are packaged: Romanian when Android is in Romanian, English otherwise; Settings > Language offers the same two); `applicationId …files.smb` (kept from the earlier "Files SMB" builds, so updates install over them), NC's own version numbers (`versionName '0.7.5'`, `versionCode 41`); Firebase plugin and deps, `dav4jvm`, `ftpserver`, `mina` removed | own app id (installs next to the original); no telemetry; no WebDAV, no FTP server |
+| `app/src/main/AndroidManifest.xml` | receiver `nc.install.ApkBundleInstallReceiver` and activity `nc.dualpane.DualPaneActivity` (hooks); `REQUEST_DELETE_PACKAGES` added (uninstall button of apps://); label `@string/nc_app_name`, icon / round icon `@mipmap/nc_launcher_icon`, TV banner `@drawable/nc_banner`; activity `nc.about.NcAboutActivity`; backup off; WebDAV and FTP-server activities, services, receiver removed; `INSTALL_SHORTCUT` removed; Crashlytics meta-data removed. `QUERY_ALL_PACKAGES` and `POST_NOTIFICATIONS` are back exactly as upstream has them | as above, fewer permissions; apps:// must see the installed apps |
+| `app/.../app/AppInitializers.kt` | `initializeFirebase()` empty; WebDAV authenticator and FTP-server notification channel removed | no telemetry; no WebDAV, no FTP server |
 | `app/.../about/AboutFragment.kt` | privacy-policy link (NONFREE block) removed | Play-store build only |
-| `app/.../coil/PathAttributesFetcher.kt`, `filelist/FileItemExtensions.kt`, `util/MediaMetadataRetrieverPathExtensions.kt` | `isFtpPath` checks removed | FTP class no longer exists |
 | `app/.../coil/PathAttributesFetcher.kt` | first line of `fetch()`: `nc.apps.AppsIcons.fetch(...)` | hook: app icons for the files of apps:// |
 | `app/.../filelist/FileItemExtensions.kt` | first line of `supportsThumbnail`: `nc.apps.AppsIcons.supportsThumbnail(...)` | hook: app icons for the files of apps:// |
 | `app/.../filelist/FileListFragment.kt` | in `onResume()`, returns early unless `DualPane.asksPermissions(this)` (with two panes only pane A asks, since two requests at once make Android deny the second); in `openFile()`, a call to `nc.apps.AppDetailsDialog` and then one to `nc.install.ApkBundleOpener`, before the APK check; dual-pane hooks: `setHasOptionsMenu(!DualPane.isHosted(this))`, `DualPane.setUpToolbar(...)` before `setSupportActionBar`, `DualPane.transfer(...)` at the start of `cutFiles()` / `copyFiles()`, the list error text goes through `nc.smb.SmbErrors.describe(...)`, and a private `addOnBackPressedCallback()` member that shadows the util extension and calls `DualPane.addOnBackPressedCallback` | hooks: details of an app in apps://, installing APK bundles; two lists in one activity (own toolbar each, Back only to the active one, Copy/Move into the other pane) |
@@ -65,15 +63,16 @@ Our own files live in new files or packages and do not conflict. The upstream fi
 | `app/.../navigation/NavigationItems.kt` | FTP-server menu entry removed; `nc.apps.AppsNavigationItem()` added before "Add storage"; the storages are filtered through `nc.root.RootDetector.showsStorage(...)`; "About" opens `nc.about.NcAboutActivity` | FTP server removed; hooks: "Apps" in the drawer, "Root" only on a rooted device, the fork's own About page |
 | `app/.../settings/LocalePreference.kt` | the list is always the app's own (`if (false && …)` disables the Android 13+ branch, which listed every region); entries show the language name only; on Android 13+ the choice is applied through `nc.settings.NcLocales.setApplicationLocales(...)` instead of `check(SDK_INT < 33)` | Settings > Language offers "System default / English / Română" on every Android version |
 | `app/.../storage/DeviceStorage.kt` | `PrimaryStorageVolume.getDefaultName()` returns `R.string.nc_storage_primary_name` | the same "Internal storage" / "Memorie internă" on every device, instead of the vendor's volume description |
-| `app/.../provider/FileSystemProviders.kt` | FTP/SFTP/WebDAV providers not installed; `nc.apps.AppsFileSystemProvider` installed | only SMB; hook: registers apps:// |
-| `app/.../provider/common/FutureExtensions.kt` | `Promise.asFuture()` (sshj) removed | sshj removed |
+| `app/.../provider/FileSystemProviders.kt` | WebDAV providers not installed; `nc.apps.AppsFileSystemProvider` installed | no WebDAV; hook: registers apps:// |
 | `app/.../provider/smb/client/Client.kt` | refuses SMB servers outside the local network (private, link-local, loopback, IPv6 ULA); the refusal carries `nc.smb.SmbNotLocalException` as its cause, for a plain message | local network only |
-| `app/.../storage/AddStorageDialogFragment.kt` | FTP/SFTP/WebDAV entries removed | only SMB |
+| `app/.../storage/AddStorageDialogFragment.kt` | WebDAV entry removed | no WebDAV |
+| `app/.../provider/ftp/client/Client.kt`, `provider/sftp/client/Client.kt` | `connect(...)` goes to `nc.net.LocalNetwork.resolve(host)` | FTP / SFTP servers only on the local network, as SMB |
+| `app/.../storage/EditFtpServerFragment.kt`, `storage/EditSftpServerFragment.kt` | the "connect" error toast goes through `nc.smb.SmbErrors.describe(...)` | plain message, e.g. for a server outside the local network |
 | `app/.../storage/SmbServer.kt` | `getDefaultName()` calls `nc.smb.SmbNames.defaultName(...)` | the default name is the address, without "user@" in front |
 | `app/.../storage/EditSmbServerFragment.kt` | name placeholder from `nc.smb.SmbNames`; the "connect" error toast goes through `nc.smb.SmbErrors.describe(...)` | same name as above; plain message instead of the raw exception |
-| Deleted | `provider/ftp/*`, `provider/sftp/*`, `provider/webdav/*`, `ftpserver/*`, `storage/Edit{Ftp,Sftp,WebDav}Server*`, `storage/{Ftp,Sftp,WebDav}Server*`, `nonfree/*`, `at/bitfire/dav4jvm/*`, `net/schmizz/sshj/*` | only SMB, no telemetry |
+| Deleted | `provider/webdav/*`, `ftpserver/*`, `storage/EditWebDavServer*`, `storage/WebDavServer*`, `nonfree/*`, `at/bitfire/dav4jvm/*` | no WebDAV, no FTP server, no telemetry |
 
-Note: `BRIEF-file-manager-xplore.md` says to keep FTP, SFTP and WebDAV. The earlier "Files SMB" work had already removed them, and that state was kept when this fork was set up. To bring them back, take those files from `upstream-main` and undo the matching lines in the table.
+Note: `BRIEF-file-manager-xplore.md` says to keep FTP, SFTP and WebDAV. The earlier "Files SMB" work had removed them; the FTP (with FTPS) and SFTP clients are back, as upstream has them, limited to the local network. WebDAV and the FTP server stay out. To bring them back, take those files from `upstream-main` and undo the matching lines in the table.
 
 ## Our own code
 
@@ -89,6 +88,7 @@ These files are new, so upstream merges never conflict with them:
 | `app/.../nc/root/` | `RootDetector`: looks for `su` in the usual places and in `PATH`; without it, "Root" is hidden from the drawer. |
 | `app/.../nc/about/` | the fork's About page (version, GitHub of the fork, licenses including the fork's own, link to upstream) and its licenses dialog. |
 | `app/.../nc/settings/` | `NcLocales`: sets the app language on Android 13+ through `LocaleManager`. |
+| `app/.../nc/net/` | `LocalNetwork`: resolves a server name and refuses addresses outside the local network (private, link-local, loopback, IPv6 ULA); used by the FTP and SFTP clients. `SmbErrors` shows its error as "Only servers on the local network are allowed." |
 | `app/.../nc/smb/` | `SmbNames`: default name of an SMB server. `SmbErrors`: plain messages for a server outside the local network, wrong password, locked account, access denied, missing share, server not answering, unknown host. |
 | `app/src/main/res/values/ids_nc.xml` | ids of the two pane containers and of the "Select" and "Both panes side by side" menu items |
 | `app/src/main/res/layout/nc_dual_pane_tabs.xml` | the A / B tabs (they fill the width) |

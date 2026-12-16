@@ -45,7 +45,10 @@ object SmbErrors {
             return "${context.getString(messageRes)} ($status)"
         }
         return when {
-            chain.any { it is SmbNotLocalException } ->
+            chain.any {
+                it is SmbNotLocalException
+                    || it is me.zhanghai.android.files.nc.net.NotLocalNetworkException
+            } ->
                 context.getString(R.string.nc_smb_error_not_local)
             chain.any { it is UnknownHostException } ->
                 context.getString(R.string.nc_smb_error_unknown_host)
