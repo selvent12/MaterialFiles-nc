@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nc fork: muted Norton Commander themes (NC Slate & Midnight NC) -->
+<resources>
+
+    <style name="Platform.V23.Theme.MaterialFiles.Nc" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimaryDark">@color/system_window_scrim_material3</item>
+        <item name="isLightTheme">false</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="Platform.Theme.MaterialFiles.Nc" parent="Platform.V23.Theme.MaterialFiles.Nc" />
+
+    <style name="Base.Theme.MaterialFiles.Nc" parent="Platform.Theme.MaterialFiles.Nc">
+        <item name="actionBarTheme">@style/ThemeOverlay.MaterialFiles.ActionBar</item>
+        <item name="actionBarPopupTheme">@style/ThemeOverlay.MaterialFiles.ActionBarPopup</item>
+        <item name="android:colorBackground">?colorSurface</item>
+        <item name="android:windowBackground">?colorSurface</item>
+        <item name="dropDownListViewStyle">@style/Widget.MaterialFiles.ListView.DropDown</item>
+        <item name="android:windowAllowEnterTransitionOverlap">true</item>
+        <item name="android:windowAllowReturnTransitionOverlap">true</item>
+
+        <item name="colorAccent">?colorPrimary</item>
+        <item name="android:textColorPrimary">?colorOnSurface</item>
+        <item name="android:textColorSecondary">?colorOnSurfaceVariant</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MaterialFiles.Material3.SmallComponent</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MaterialFiles.Material3.MediumComponent</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MaterialFiles.Material3.LargeComponent</item>
+        <item name="textAppearanceListItem">@style/TextAppearance.MaterialFiles.Material3.ListItem</item>
+        <item name="android:textAppearanceListItem">?textAppearanceListItem</item>
+        <item name="textAppearanceListItemSmall">@style/TextAppearance.MaterialFiles.Material3.ListItemSmall</item>
+        <item name="android:textAppearanceListItemSmall">?textAppearanceListItemSmall</item>
+        <item name="floatingActionButtonStyle">?floatingActionButtonSecondaryStyle</item>
+        <item name="materialCardViewStyle">@style/Widget.MaterialFiles.CardView</item>
+        <item name="navigationViewStyle">@style/Widget.MaterialFiles.Material3.NavigationView</item>
+        <item name="simpleMenuPreferenceStyle">@style/Preference.MaterialFiles.Material3.SimpleMenuPreference</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.MaterialFiles.Material3.SwitchPreferenceCompat</item>
+        <item name="tabStyle">@style/Widget.MaterialFiles.Material3.TabLayout</item>
+        <item name="textInputStyle">?textInputOutlinedStyle</item>
+        <item name="toolbarStyle">@style/Widget.MaterialFiles.Material3.Toolbar</item>
+        <item name="minTouchTargetSize">0dp</item>
+
+        <item name="colorAppBarSurface">?colorSurfaceContainerLow</item>
+    </style>
+
+    <!-- NC Slate (B): navy-slate + muted cyan -->
+    <style name="Theme.MaterialFiles.NcSlate" parent="Base.Theme.MaterialFiles.Nc">
+        <item name="colorPrimary">@color/nc_slate_primary</item>
+        <item name="colorOnPrimary">@color/nc_slate_on_primary</item>
+        <item name="colorPrimaryContainer">@color/nc_slate_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/nc_slate_on_primary_container</item>
+        <item name="colorSecondary">@color/nc_slate_secondary</item>
+        <item name="colorOnSecondary">@color/nc_slate_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/nc_slate_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/nc_slate_on_secondary_container</item>
+        <item name="colorSurface">@color/nc_slate_surface</item>
+        <item name="colorOnSurface">@color/nc_slate_on_surface</item>
+        <item name="colorSurfaceVariant">@color/nc_slate_surface_container</item>
+        <item name="colorOnSurfaceVariant">@color/nc_slate_on_surface_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/nc_slate_surface</item>
+        <item name="colorSurfaceContainerLow">@color/nc_slate_surface_low</item>
+        <item name="colorSurfaceContainer">@color/nc_slate_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/nc_slate_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/nc_slate_surface_highest</item>
+        <item name="colorOutline">@color/nc_slate_outline</item>
+        <item name="colorOutlineVariant">@color/nc_slate_outline_variant</item>
+        <item name="colorAppBarSurface">@color/nc_slate_surface_low</item>
+        <item name="colorAccent">@color/nc_slate_primary</item>
+    </style>
+
+    <style name="Theme.MaterialFiles.NcSlate.Translucent" parent="Theme.MaterialFiles.NcSlate">
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.MaterialFiles.NcSlate.Immersive" parent="Theme.MaterialFiles.NcSlate">
+        <item name="android:navigationBarColor">?colorPrimaryDark</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="colorPrimaryDark">@color/dark_50_percent</item>
+        <item name="colorAppBarSurface">@color/dark_50_percent</item>
+    </style>
+
+    <!-- Midnight NC (C): deep navy + muted amber & cyan -->
+    <style name="Theme.MaterialFiles.NcMidnight" parent="Base.Theme.MaterialFiles.Nc">
+        <item name="colorPrimary">@color/nc_midnight_primary</item>
+        <item name="colorOnPrimary">@color/nc_midnight_on_primary</item>
+        <item name="colorPrimaryContainer">@color/nc_midnight_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/nc_midnight_on_primary_container</item>
+        <item name="colorSecondary">@color/nc_midnight_secondary</item>
+        <item name="colorOnSecondary">@color/nc_midnight_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/nc_midnight_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/nc_midnight_on_secondary_container</item>
+        <item name="colorSurface">@color/nc_midnight_surface</item>
+        <item name="colorOnSurface">@color/nc_midnight_on_surface</item>
+        <item name="colorSurfaceVariant">@color/nc_midnight_surface_container</item>
+        <item name="colorOnSurfaceVariant">@color/nc_midnight_on_surface_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/nc_midnight_surface</item>
+        <item name="colorSurfaceContainerLow">@color/nc_midnight_surface_low</item>
+        <item name="colorSurfaceContainer">@color/nc_midnight_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/nc_midnight_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/nc_midnight_surface_highest</item>
+        <item name="colorOutline">@color/nc_midnight_outline</item>
+        <item name="colorOutlineVariant">@color/nc_midnight_outline_variant</item>
+        <item name="colorAppBarSurface">@color/nc_midnight_surface_low</item>
+        <item name="colorAccent">@color/nc_midnight_primary</item>
+    </style>
+
+    <style name="Theme.MaterialFiles.NcMidnight.Translucent" parent="Theme.MaterialFiles.NcMidnight">
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.MaterialFiles.NcMidnight.Immersive" parent="Theme.MaterialFiles.NcMidnight">
+        <item name="android:navigationBarColor">?colorPrimaryDark</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="colorPrimaryDark">@color/dark_50_percent</item>
+        <item name="colorAppBarSurface">@color/dark_50_percent</item>
+    </style>
+</resources>

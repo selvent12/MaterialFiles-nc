@@ -4,12 +4,10 @@
 
 package me.zhanghai.android.files.nc.tv
 
-import android.app.UiModeManager
 import android.content.Context
 import android.content.DialogInterface
 import android.content.res.Configuration
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.getSystemService
 import androidx.core.view.isVisible
 
 object TvUi {
@@ -17,12 +15,11 @@ object TvUi {
     private const val FONT_SCALE = 1.25f
 
     /**
-     * Asks through the application context: [wrap] runs before the activity has its base context,
-     * and since Android 17 UiModeManager uses the context it belongs to, so it would crash there.
+     * Checks configuration UI mode directly (zero Binder IPC; safe in [wrap] via applicationContext).
      */
     fun isTv(context: Context): Boolean =
-        context.applicationContext.getSystemService<UiModeManager>()?.currentModeType ==
-            Configuration.UI_MODE_TYPE_TELEVISION
+        ((context.applicationContext ?: context).resources.configuration.uiMode and
+            Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
 
     /**
      * With a remote, a dialog opens with the focus on its message, where it shows nothing. Moves

@@ -34,6 +34,7 @@ import com.rapid7.client.dcerpc.mssrvs.ServerService
 import com.rapid7.client.dcerpc.transport.SMBTransportFactories
 import java8.nio.channels.SeekableByteChannel
 import jcifs.context.SingletonContext
+import me.zhanghai.android.files.nc.net.LocalNetwork
 import me.zhanghai.android.files.provider.common.CloseableIterator
 import me.zhanghai.android.files.provider.common.copyTo
 import me.zhanghai.android.files.provider.common.newInputStream
@@ -44,8 +45,6 @@ import me.zhanghai.android.files.util.hasBits
 import java.io.Closeable
 import java.io.IOException
 import java.net.Inet4Address
-import java.net.Inet6Address
-import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.Collections
 import java.util.WeakHashMap
@@ -633,14 +632,22 @@ object Client {
 
     @Throws(ClientException::class)
     private fun resolveHostName(hostName: String): String {
+        val lookupHost = if (hostName.startsWith("[") && hostName.endsWith("]")) {
+            hostName.substring(1, hostName.length - 1)
+        } else {
+            hostName
+        }
         val nameServiceClient = SingletonContext.getInstance().nameServiceClient
         val addresses = try {
-            nameServiceClient.getAllByName(hostName, false).mapNotNull { it.toInetAddress() }
+            nameServiceClient.getAllByName(lookupHost, false).mapNotNull { it.toInetAddress() }
         } catch (e: UnknownHostException) {
             throw ClientException(e)
         }
+        if (addresses.isEmpty()) {
+            throw ClientException(UnknownHostException(hostName))
+        }
         val address = addresses.firstOrNull { it is Inet4Address } ?: addresses.first()
-        if (!address.isLocalNetworkAddress) {
+        if (!LocalNetwork.isLocal(address)) {
             throw ClientException(
                 "Only local network SMB servers are allowed: $hostName",
                 me.zhanghai.android.files.nc.smb.SmbNotLocalException(hostName)
@@ -674,8 +681,3 @@ object Client {
         )
     }
 }
-
-/** Doar adrese private, link-local si loopback, inclusiv ULA IPv6 (fc00::/7). */
-private val InetAddress.isLocalNetworkAddress: Boolean
-    get() = isSiteLocalAddress || isLinkLocalAddress || isLoopbackAddress ||
-        (this is Inet6Address && (address[0].toInt() and 0xfe) == 0xfc)

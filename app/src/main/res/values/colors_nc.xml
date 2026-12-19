@@ -2,4 +2,42 @@
 <!-- nc fork: colors of the fork's own resources -->
 <resources>
     <color name="nc_launcher_background">#FF1B3A8C</color>
+
+    <!-- NC Slate (B): muted navy-slate + cyan -->
+    <color name="nc_slate_surface">#FF101B2D</color>
+    <color name="nc_slate_surface_low">#FF16243B</color>
+    <color name="nc_slate_surface_container">#FF1B2C47</color>
+    <color name="nc_slate_surface_high">#FF1F3352</color>
+    <color name="nc_slate_surface_highest">#FF243B5E</color>
+    <color name="nc_slate_primary">#FF56B6C2</color>
+    <color name="nc_slate_on_primary">#FF0A1624</color>
+    <color name="nc_slate_primary_container">#FF1D3752</color>
+    <color name="nc_slate_on_primary_container">#FF7CE0EC</color>
+    <color name="nc_slate_secondary">#FF64C2D1</color>
+    <color name="nc_slate_on_secondary">#FF0A1624</color>
+    <color name="nc_slate_secondary_container">#FF1C3952</color>
+    <color name="nc_slate_on_secondary_container">#FF7CE0EC</color>
+    <color name="nc_slate_on_surface">#FFDCE8F5</color>
+    <color name="nc_slate_on_surface_variant">#FF8FA8C8</color>
+    <color name="nc_slate_outline">#FF3A5478</color>
+    <color name="nc_slate_outline_variant">#FF243A52</color>
+
+    <!-- Midnight NC (C): deep navy + muted amber & cyan -->
+    <color name="nc_midnight_surface">#FF0B1322</color>
+    <color name="nc_midnight_surface_low">#FF111D33</color>
+    <color name="nc_midnight_surface_container">#FF162540</color>
+    <color name="nc_midnight_surface_high">#FF1A2D4A</color>
+    <color name="nc_midnight_surface_highest">#FF22385B</color>
+    <color name="nc_midnight_primary">#FFD9B45A</color>
+    <color name="nc_midnight_on_primary">#FF141006</color>
+    <color name="nc_midnight_primary_container">#FF2B261A</color>
+    <color name="nc_midnight_on_primary_container">#FFF0D58A</color>
+    <color name="nc_midnight_secondary">#FF64C2D1</color>
+    <color name="nc_midnight_on_secondary">#FF07141F</color>
+    <color name="nc_midnight_secondary_container">#FF182B47</color>
+    <color name="nc_midnight_on_secondary_container">#FF64C2D1</color>
+    <color name="nc_midnight_on_surface">#FFDAE6F2</color>
+    <color name="nc_midnight_on_surface_variant">#FF8299B8</color>
+    <color name="nc_midnight_outline">#FF334A6E</color>
+    <color name="nc_midnight_outline_variant">#FF1F3150</color>
 </resources>

@@ -18,12 +18,17 @@ import android.view.Menu
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -39,8 +44,8 @@ import me.zhanghai.android.files.filelist.FileListActivity
 import me.zhanghai.android.files.filelist.FileListFragment
 import me.zhanghai.android.files.filelist.name
 import me.zhanghai.android.files.filelist.toUserFriendlyString
+import me.zhanghai.android.files.navigation.NavigationItemListLiveData
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
-import me.zhanghai.android.files.nc.install.PendingInstallConfirmation
 import me.zhanghai.android.files.nc.jobs.JobProgress
 import me.zhanghai.android.files.nc.tv.TvUi
 import me.zhanghai.android.files.util.createIntent
@@ -65,6 +70,10 @@ class DualPaneActivity : AppActivity() {
     private val frames = arrayOfNulls<PaneFrame>(2)
     private var tabLayout: TabLayout? = null
     private var jobProgressBand: JobProgressBand? = null
+    private var transferDialog: AlertDialog? = null
+    private var consumedIntentUri: String? = null
+    private var pendingIntentPath: Path? = null
+    private val pendingRestoredPaths = arrayOfNulls<Path>(2)
     // Only pane A asks for storage access (see DualPane.asksPermissions); both panes reload once
     // it is granted.
     private var hadStorageAccess = true
@@ -103,20 +112,59 @@ class DualPaneActivity : AppActivity() {
     /** Back callbacks of each list, in the order they were added. */
     private val backCallbacks = mutableMapOf<Fragment, MutableList<OnBackPressedCallback>>()
 
-    private val backCallback = object : OnBackPressedCallback(true) {
+    private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
+            paneToolbar(activePane)?.takeIf { it.hasExpandedActionView() }?.let {
+                it.collapseActionView()
+                updateBackEnabled()
+                return
+            }
             val callback = panes[activePane]?.let { pane ->
                 backCallbacks[pane]?.lastOrNull { it.isEnabled }
             }
             if (callback != null) {
                 callback.handleOnBackPressed()
+                updateBackEnabled()
             } else {
                 // Nothing left to go back to in the active list: leave the screen.
                 isEnabled = false
                 onBackPressedDispatcher.onBackPressed()
-                isEnabled = true
+                updateBackEnabled()
             }
         }
+    }
+
+    private val focusChangeListener = ViewTreeObserver.OnGlobalFocusChangeListener { oldFocus, newFocus ->
+        if (newFocus == null) {
+            return@OnGlobalFocusChangeListener
+        }
+        val newPane = frames.indexOfFirst { it != null && it.isAncestorOf(newFocus) }
+        if (newPane < 0) {
+            return@OnGlobalFocusChangeListener
+        }
+        // When the focused view goes away (e.g. its folder was left for an empty one),
+        // Android focuses the first view on the screen, which may be in the other pane.
+        // Keep the focus in the pane the user was in.
+        val focusWasLost = oldFocus == null || !oldFocus.isAttachedToWindow
+        if (focusWasLost && newPane != activePane) {
+            frames[activePane]?.let { frame ->
+                frame.post {
+                    if (!isDestroyed && frame.isAttachedToWindow) {
+                        frame.requestFocus()
+                    }
+                }
+            }
+            return@OnGlobalFocusChangeListener
+        }
+        setActivePane(newPane)
+    }
+
+    internal fun updateBackEnabled() {
+        val activeFragment = panes[activePane]
+        val hasExpandedActionView = paneToolbar(activePane)?.hasExpandedActionView() == true
+        val hasEnabledCallback = activeFragment != null &&
+            backCallbacks[activeFragment]?.any { it.isEnabled } == true
+        backCallback.isEnabled = hasExpandedActionView || hasEnabledCallback
     }
 
     override fun attachBaseContext(newBase: Context) {
@@ -134,8 +182,44 @@ class DualPaneActivity : AppActivity() {
         setContentView(createLayout())
         onBackPressedDispatcher.addCallback(this, backCallback)
 
-        val initialPath = if (savedInstanceState == null) intent.extraPath else null
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentViewCreated(
+                    fm: FragmentManager,
+                    f: Fragment,
+                    v: View,
+                    savedInstanceState: Bundle?
+                ) {
+                    if (f !is FileListFragment) {
+                        return
+                    }
+                    val index = PANE_TAGS.indexOf(f.tag)
+                    if (index < 0) {
+                        return
+                    }
+                    panes[index] = f
+                    if (index == activePane && pendingIntentPath != null) {
+                        val path = pendingIntentPath!!
+                        pendingIntentPath = null
+                        f.navigateToRoot(path)
+                    } else if (!f.hasTrail) {
+                        pendingRestoredPaths[index]?.let { path ->
+                            pendingRestoredPaths[index] = null
+                            f.navigateToRoot(path)
+                        }
+                    }
+                    if (tabLayout != null) {
+                        f.observeCurrentPath(f.viewLifecycleOwner) { updateTabs() }
+                    }
+                    updateTabs()
+                    updateBackEnabled()
+                }
+            }, false
+        )
+
         if (savedInstanceState == null) {
+            val initialPath = intent.extraPath
+            consumedIntentUri = initialPath?.toUri()?.toString()
             supportFragmentManager.commit {
                 for (index in 0..1) {
                     val path = if (index == activePane && initialPath != null) {
@@ -154,39 +238,41 @@ class DualPaneActivity : AppActivity() {
                 }
             }
         } else {
+            consumedIntentUri = savedInstanceState.getString(STATE_CONSUMED_INTENT_URI)
+            val intentPath = intent.extraPath
+            val intentPathUri = intentPath?.toUri()?.toString()
+            if (intentPath != null && intentPathUri != consumedIntentUri) {
+                consumedIntentUri = intentPathUri
+                pendingIntentPath = intentPath
+            }
             for (index in 0..1) {
+                pendingRestoredPaths[index] =
+                    parsePathUri(savedInstanceState.getString(STATE_PANE_PATHS[index]))
                 panes[index] = supportFragmentManager.findFragmentByTag(PANE_TAGS[index])
                     as FileListFragment?
             }
         }
-        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { oldFocus, newFocus ->
-            if (newFocus == null) {
-                return@addOnGlobalFocusChangeListener
-            }
-            val newPane = frames.indexOfFirst { it != null && it.isAncestorOf(newFocus) }
-            if (newPane < 0) {
-                return@addOnGlobalFocusChangeListener
-            }
-            // When the focused view goes away (e.g. its folder was left for an empty one),
-            // Android focuses the first view on the screen, which may be in the other pane.
-            // Keep the focus in the pane the user was in.
-            val focusWasLost = oldFocus == null || !oldFocus.isAttachedToWindow
-            if (focusWasLost && newPane != activePane) {
-                frames[activePane]?.let { frame -> frame.post { frame.requestFocus() } }
-                return@addOnGlobalFocusChangeListener
-            }
-            setActivePane(newPane)
-        }
+        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener(focusChangeListener)
         showActivePane()
         JobProgress.liveData.observe(this) { jobProgressBand?.update(it) }
-        // Keeps the tab names current while the visible list navigates.
-        window.decorView.viewTreeObserver.addOnGlobalLayoutListener { updateTabs() }
+        if (tabLayout != null) {
+            NavigationRootMapLiveData.observe(this) { updateTabs() }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        window.decorView.viewTreeObserver.takeIf { it.isAlive }
+            ?.removeOnGlobalFocusChangeListener(focusChangeListener)
+        transferDialog?.dismiss()
+        transferDialog = null
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         val path = intent.extraPath ?: return
+        consumedIntentUri = path.toUri().toString()
         panes[activePane]?.navigateToRoot(path)
         updateTabs()
     }
@@ -227,11 +313,11 @@ class DualPaneActivity : AppActivity() {
             onVisibilityChanged = { root.requestApplyInsets() }
             // Above the navigation bar, unless the tabs are below it.
             setOnApplyWindowInsetsListener { view, insets ->
-                @Suppress("DEPRECATION")
-                view.setPadding(
-                    insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight,
-                    if (wide) insets.systemWindowInsetBottom else 0
+                val compatInsets = WindowInsetsCompat.toWindowInsetsCompat(insets, view)
+                val bars = compatInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
                 )
+                view.setPadding(bars.left, 0, bars.right, if (wide) bars.bottom else 0)
                 insets
             }
         }
@@ -257,11 +343,12 @@ class DualPaneActivity : AppActivity() {
                 })
                 // The tabs sit above the navigation bar.
                 setOnApplyWindowInsetsListener { view, insets ->
-                    @Suppress("DEPRECATION")
-                    view.setPadding(
-                        insets.systemWindowInsetLeft, 0, insets.systemWindowInsetRight,
-                        insets.systemWindowInsetBottom
+                    val compatInsets = WindowInsetsCompat.toWindowInsetsCompat(insets, view)
+                    val bars = compatInsets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() or
+                            WindowInsetsCompat.Type.displayCutout()
                     )
+                    view.setPadding(bars.left, 0, bars.right, bars.bottom)
                     insets
                 }
             }
@@ -301,6 +388,7 @@ class DualPaneActivity : AppActivity() {
             }
         }
         updateTabs()
+        updateBackEnabled()
     }
 
     private fun updateTabs() {
@@ -325,12 +413,12 @@ class DualPaneActivity : AppActivity() {
         updateTabs()
         val hasStorageAccess = hasStorageAccess()
         if (hasStorageAccess && !hadStorageAccess) {
+            NavigationItemListLiveData.refresh()
             for (index in 0..1) {
                 paneToolbar(index)?.menu?.performIdentifierAction(R.id.action_refresh, 0)
             }
         }
         hadStorageAccess = hasStorageAccess
-        PendingInstallConfirmation.showIfPending(this)
     }
 
     private fun hasStorageAccess(): Boolean =
@@ -381,6 +469,14 @@ class DualPaneActivity : AppActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(STATE_ACTIVE_PANE, activePane)
+        outState.putString(STATE_CONSUMED_INTENT_URI, consumedIntentUri)
+        for (index in 0..1) {
+            val uri = panes[index]?.currentPathOrNull()?.toUri()?.toString()
+                ?: pendingRestoredPaths[index]?.toUri()?.toString()
+            if (uri != null) {
+                outState.putString(STATE_PANE_PATHS[index], uri)
+            }
+        }
     }
 
     override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
@@ -393,9 +489,11 @@ class DualPaneActivity : AppActivity() {
     internal fun addPaneBackCallback(fragment: Fragment, callback: OnBackPressedCallback) {
         val callbacks = backCallbacks.getOrPut(fragment) { mutableListOf() }
         callbacks += callback
+        updateBackEnabled()
         fragment.viewLifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 callbacks -= callback
+                updateBackEnabled()
             }
         })
     }
@@ -410,6 +508,7 @@ class DualPaneActivity : AppActivity() {
         fragment: Fragment,
         sources: List<Path>,
         copy: Boolean,
+        onAccepted: () -> Unit = {},
         chooseDestination: () -> Unit
     ): Boolean {
         val index = panes.indexOfFirst { it === fragment }
@@ -419,7 +518,12 @@ class DualPaneActivity : AppActivity() {
         setActivePane(index)
         val sourceDirectory = panes[index]?.currentPathOrNull() ?: return false
         val target = panes[1 - index]?.currentPathOrNull() ?: return false
-        if (target == sourceDirectory || target.fileSystem.isReadOnly) {
+        if (target == sourceDirectory || target.fileSystem.isReadOnly ||
+            sources.any {
+                (it.fileSystem == target.fileSystem && target.startsWith(it)) ||
+                    (!copy && it.parent == target)
+            }
+        ) {
             return false
         }
         val count = sources.size
@@ -433,10 +537,12 @@ class DualPaneActivity : AppActivity() {
             sources.take(5).joinToString("\n") { it.name } + if (count > 5) "\n…" else "",
             sourceDirectory.toUserFriendlyString(), target.toUserFriendlyString()
         )
-        MaterialAlertDialogBuilder(this)
+        transferDialog?.dismiss()
+        transferDialog = MaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton(if (copy) R.string.nc_dual_pane_copy else R.string.nc_dual_pane_move) { _, _ ->
+                onAccepted()
                 if (copy) {
                     FileJobService.copy(sources, target, this)
                 } else {
@@ -445,7 +551,13 @@ class DualPaneActivity : AppActivity() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.nc_dual_pane_choose_destination) { _, _ ->
+                onAccepted()
                 chooseDestination()
+            }
+            .setOnDismissListener { dialog ->
+                if (transferDialog === dialog) {
+                    transferDialog = null
+                }
             }
             .show()
             .also { TvUi.focusMainButton(it) }
@@ -459,8 +571,11 @@ class DualPaneActivity : AppActivity() {
             null
         }
 
-    private fun loadPath(preferences: android.content.SharedPreferences, index: Int): Path? {
-        val uri = preferences.getString(PANE_KEYS[index], null) ?: return null
+    private fun loadPath(preferences: android.content.SharedPreferences, index: Int): Path? =
+        parsePathUri(preferences.getString(PANE_KEYS[index], null))
+
+    private fun parsePathUri(uri: String?): Path? {
+        uri ?: return null
         return try {
             Paths.get(URI(uri))
         } catch (e: Exception) {
@@ -522,18 +637,21 @@ class DualPaneActivity : AppActivity() {
             // Each pane gets the insets on its own sides only, and never consumes them, so that
             // the other pane gets them too.
             val wide = isWide
-            @Suppress("DEPRECATION")
-            val paneInsets = insets.replaceSystemWindowInsets(
-                if (wide && index == 1) 0 else insets.systemWindowInsetLeft,
-                insets.systemWindowInsetTop,
-                if (wide && index == 0) 0 else insets.systemWindowInsetRight,
-                if (wide && jobProgressBand?.visibility != View.VISIBLE) {
-                    insets.systemWindowInsetBottom
-                } else {
-                    0
-                }
+            val compatInsets = WindowInsetsCompat.toWindowInsetsCompat(insets, this)
+            val bars = compatInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            super.dispatchApplyWindowInsets(paneInsets)
+            val paneBars = Insets.of(
+                if (wide && index == 1) 0 else bars.left,
+                bars.top,
+                if (wide && index == 0) 0 else bars.right,
+                if (wide && jobProgressBand?.visibility != View.VISIBLE) bars.bottom else 0
+            )
+            val paneCompatInsets = WindowInsetsCompat.Builder(compatInsets)
+                .setInsets(WindowInsetsCompat.Type.systemBars(), paneBars)
+                .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.NONE)
+                .build()
+            paneCompatInsets.toWindowInsets()?.let { super.dispatchApplyWindowInsets(it) }
             return insets
         }
     }
@@ -550,6 +668,8 @@ class DualPaneActivity : AppActivity() {
         private val PANE_LABELS = arrayOf("A", "B")
         private val PANE_CONTAINER_IDS = intArrayOf(R.id.nc_pane_a, R.id.nc_pane_b)
         private const val STATE_ACTIVE_PANE = "nc_active_pane"
+        private const val STATE_CONSUMED_INTENT_URI = "nc_consumed_intent_uri"
+        private val STATE_PANE_PATHS = arrayOf("nc_pane_a_path", "nc_pane_b_path")
 
         /**
          * Hook in [FileListActivity.onCreate]: when the app is started from the launcher, it opens
@@ -571,7 +691,10 @@ class DualPaneActivity : AppActivity() {
         fun createViewIntent(path: Path): Intent =
             DualPaneActivity::class.createIntent()
                 .setAction(Intent.ACTION_VIEW)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
                 .apply { extraPath = path }
     }
 }
@@ -579,6 +702,13 @@ class DualPaneActivity : AppActivity() {
 /** Hooks called from [FileListFragment]; they do nothing outside the dual-pane screen. */
 object DualPane {
     fun isHosted(fragment: Fragment): Boolean = fragment.activity is DualPaneActivity
+
+    fun isSideBySide(fragment: Fragment): Boolean =
+        (fragment.activity as? DualPaneActivity)?.isSideBySide == true
+
+    fun updateBackEnabled(fragment: Fragment) {
+        (fragment.activity as? DualPaneActivity)?.updateBackEnabled()
+    }
 
     /**
      * Whether this list should ask for runtime permissions. With two panes only the first one
@@ -654,8 +784,9 @@ object DualPane {
         fragment: Fragment,
         sources: List<Path>,
         copy: Boolean,
+        onAccepted: () -> Unit = {},
         chooseDestination: () -> Unit
     ): Boolean =
         (fragment.activity as? DualPaneActivity)
-            ?.transfer(fragment, sources, copy, chooseDestination) ?: false
+            ?.transfer(fragment, sources, copy, onAccepted, chooseDestination) ?: false
 }

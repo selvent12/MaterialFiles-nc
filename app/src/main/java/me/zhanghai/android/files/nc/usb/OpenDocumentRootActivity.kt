@@ -1,5 +1,6 @@
 package me.zhanghai.android.files.nc.usb
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -7,6 +8,7 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import java8.nio.file.Path
 import kotlinx.parcelize.Parcelize
+import me.zhanghai.android.files.R
 import me.zhanghai.android.files.app.AppActivity
 import me.zhanghai.android.files.file.asDocumentTreeUriOrNull
 import me.zhanghai.android.files.nc.dualpane.DualPaneActivity
@@ -15,8 +17,8 @@ import me.zhanghai.android.files.util.ParcelableArgs
 import me.zhanghai.android.files.util.args
 import me.zhanghai.android.files.util.createIntent
 import me.zhanghai.android.files.util.extraPath
-import me.zhanghai.android.files.util.launchSafe
 import me.zhanghai.android.files.util.putArgs
+import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.util.startActivitySafe
 
 class OpenDocumentRootActivity : AppActivity() {
@@ -34,9 +36,14 @@ class OpenDocumentRootActivity : AppActivity() {
             return
         }
         if (savedInstanceState == null) {
-            openDocumentTreeLauncher.launchSafe(
-                UsbDocumentRoot.buildOpenDocumentTreeIntent(args.rootUri), this
-            )
+            try {
+                openDocumentTreeLauncher.launch(
+                    UsbDocumentRoot.buildOpenDocumentTreeIntent(args.rootUri)
+                )
+            } catch (e: ActivityNotFoundException) {
+                showToast(R.string.activity_not_found)
+                finish()
+            }
         }
     }
 

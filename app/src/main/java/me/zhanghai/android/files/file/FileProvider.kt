@@ -35,6 +35,7 @@ import java8.nio.file.Path
 import java8.nio.file.Paths
 import java8.nio.file.StandardOpenOption
 import me.zhanghai.android.files.BuildConfig
+import me.zhanghai.android.files.app.application
 import me.zhanghai.android.files.app.storageManager
 import me.zhanghai.android.files.compat.ProxyFileDescriptorCallbackCompat
 import me.zhanghai.android.files.compat.openProxyFileDescriptorCompat
@@ -51,6 +52,7 @@ import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.provider.linux.syscall.SyscallException
 import me.zhanghai.android.files.util.hasBits
 import me.zhanghai.android.files.util.withoutPenaltyDeathOnNetwork
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -94,6 +96,9 @@ class FileProvider : ContentProvider() {
         // ContentProvider has already checked granted permissions
         val projectionColumns = projection ?: getDefaultProjection()
         val path = uri.fileProviderPath
+        if (path.isInAppPrivateDir()) {
+            throw SecurityException("Access to app private files is denied")
+        }
         val columns = mutableListOf<String>()
         val values = mutableListOf<Any?>()
         loop@ for (column in projectionColumns) {
@@ -188,6 +193,9 @@ class FileProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
         // ContentProvider has already checked granted permissions
         val path = uri.fileProviderPath
+        if (path.isInAppPrivateDir()) {
+            throw FileNotFoundException("Access to app private files is denied")
+        }
         val modeBits = ParcelFileDescriptor.parseMode(mode)
         if (path.canOpenDirectly(modeBits)) {
             return ParcelFileDescriptor.open(path.toFile(), modeBits)
@@ -406,3 +414,33 @@ private val Uri.fileProviderPath: Path
         val uriPath = Uri.decode(path).substring(1)
         return Paths.get(URI.create(uriPath))
     }
+
+internal fun Path.isInAppPrivateDir(): Boolean {
+    if (!isLinuxPath) {
+        return false
+    }
+    val canonical = try {
+        toFile().canonicalFile
+    } catch (_: IOException) {
+        return true
+    }
+    val privateDirs = buildList {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            add(application.dataDir)
+        } else {
+            application.filesDir.parentFile?.let { add(it) }
+        }
+        add(application.filesDir)
+        add(application.cacheDir)
+        add(application.codeCacheDir)
+        add(application.noBackupFilesDir)
+    }
+    return privateDirs.any { dir ->
+        val dirCanonical = try {
+            dir.canonicalFile
+        } catch (_: IOException) {
+            return@any false
+        }
+        canonical == dirCanonical || canonical.path.startsWith(dirCanonical.path + File.separator)
+    }
+}

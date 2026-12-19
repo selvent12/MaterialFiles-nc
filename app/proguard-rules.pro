@@ -37,13 +37,6 @@
 }
 -keepnames class me.zhanghai.android.files.** implements android.os.Parcelable
 
-# Apache FtpServer
--keepclassmembers class * implements org.apache.mina.core.service.IoProcessor {
-    public <init>(java.util.concurrent.ExecutorService);
-    public <init>(java.util.concurrent.Executor);
-    public <init>();
-}
-
 # Bouncy Castle
 -keep class org.bouncycastle.jcajce.provider.** { *; }
 -keep class org.bouncycastle.jce.provider.** { *; }

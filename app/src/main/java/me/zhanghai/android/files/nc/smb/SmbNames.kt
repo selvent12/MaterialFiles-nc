@@ -12,7 +12,9 @@ import me.zhanghai.android.files.provider.smb.client.Authority
  */
 object SmbNames {
     fun defaultName(host: String, port: Int, path: String): String {
-        val address = if (port != Authority.DEFAULT_PORT) "$host:$port" else host
-        return if (path.isNotEmpty()) "$address/$path" else address
+        val formattedHost = if (':' in host && !host.startsWith("[")) "[$host]" else host
+        val address = if (port != Authority.DEFAULT_PORT) "$formattedHost:$port" else formattedHost
+        val normalizedPath = path.trimStart('/')
+        return if (normalizedPath.isNotEmpty()) "$address/$normalizedPath" else address
     }
 }

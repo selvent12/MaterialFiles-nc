@@ -21,8 +21,8 @@ android {
         // Not supporting the ACCESS_LOCAL_NETWORK runtime permission yet.
         //noinspection OldTargetApi
         targetSdk 36
-        versionCode 43
-        versionName '0.7.5.v3'
+        versionCode 44
+        versionName '0.7.5.v4'
         resValue 'string', 'app_version', versionName + ' (' + versionCode + ')'
         buildConfigField 'String', 'FILE_PROVIDIER_AUTHORITY', 'APPLICATION_ID + ".file_provider"'
         resValue 'string', 'app_provider_authority', applicationId + '.app_provider'
@@ -56,8 +56,8 @@ android {
         }
     }
     lint {
-        // For "Invalid package reference in library; not included in Android: javax.security.sasl.
-        // Referenced from org.apache.mina.proxy.ProxyAuthException."
+        // Keep InvalidPackage and MissingTranslation as warnings for third-party libraries
+        // (e.g. SMBJ/jCIFS-NG) and upstream translations.
         warning 'InvalidPackage', 'MissingTranslation'
     }
     buildTypes {

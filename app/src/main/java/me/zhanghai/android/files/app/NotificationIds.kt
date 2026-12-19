@@ -6,5 +6,5 @@
 package me.zhanghai.android.files.app
 
 object NotificationIds {
-    const val FTP_SERVER = 1
+    // Reserved for future notifications (FTP_SERVER removed in NC fork).
 }

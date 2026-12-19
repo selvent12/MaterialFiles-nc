@@ -40,7 +40,7 @@
     <string name="nc_smb_error_access_denied">Acces interzis: contul nu are drepturi pe acest folder</string>
     <string name="nc_smb_error_bad_share">Folderul partajat nu există pe server. Verifică câmpul Cale.</string>
     <string name="nc_smb_error_not_local">Sunt permise doar servere din rețeaua locală.</string>
-    <string name="nc_smb_error_unreachable">Serverul nu răspunde. Verifică adresa, că ești în aceeași rețea și că partajarea de fișiere e pornită.</string>
+    <string name="nc_smb_error_unreachable">Serverul nu răspunde. Verifică adresa, că ești în aceeași rețea și că serverul este pornit.</string>
     <string name="nc_smb_error_unknown_host">Serverul nu a fost găsit după nume. Încearcă adresa IP.</string>
     <plurals name="nc_job_copy_done_format">
         <item quantity="one">Copiere terminată: %1$d element → %2$s</item>
@@ -77,4 +77,10 @@
     <string name="nc_about_fork_title">Fork din Material Files</string>
     <string name="nc_dual_pane_side_by_side">Ambele panouri alăturate</string>
     <string name="nc_storage_primary_name">Memorie internă</string>
+    <string name="nc_settings_theme_title">Temă Norton Commander</string>
+    <string-array name="nc_settings_theme_entries">
+        <item>Oprit (temă standard)</item>
+        <item>NC Sobru (ardezie și cyan)</item>
+        <item>Midnight NC (închis și chihlimbar)</item>
+    </string-array>
 </resources>

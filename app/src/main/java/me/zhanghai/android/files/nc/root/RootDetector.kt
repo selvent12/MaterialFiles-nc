@@ -6,6 +6,7 @@ package me.zhanghai.android.files.nc.root
 
 import me.zhanghai.android.files.storage.FileSystemRoot
 import me.zhanghai.android.files.storage.Storage
+import rikka.shizuku.Shizuku
 import java.io.File
 
 object RootDetector {
@@ -17,18 +18,24 @@ object RootDetector {
         "/data/local/bin/su"
     )
 
-    /** Computed once per process: root does not appear or go away while the app runs. */
-    val isRooted: Boolean by lazy {
-        val pathDirectories = System.getenv("PATH")?.split(':').orEmpty()
+    private val hasSuBinary: Boolean by lazy {
+        val pathDirectories = System.getenv("PATH")
+            ?.split(':')
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
         (SU_PATHS + pathDirectories.map { "$it/su" }).distinct().any {
             try {
-                File(it).exists()
-            } catch (e: SecurityException) {
+                File(it).isFile
+            } catch (_: SecurityException) {
                 false
             }
         }
     }
 
-    /** Whether [storage] is shown in the drawer: the "Root" entry only on a rooted device. */
+    /** True when su is present or Shizuku is running. */
+    val isRooted: Boolean
+        get() = hasSuBinary || runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+
+    /** Whether [storage] is shown in the drawer: the "Root" entry only on a rooted/Shizuku device. */
     fun showsStorage(storage: Storage): Boolean = storage !is FileSystemRoot || isRooted
 }

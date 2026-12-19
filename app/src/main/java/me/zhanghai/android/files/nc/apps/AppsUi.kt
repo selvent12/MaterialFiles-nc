@@ -166,6 +166,9 @@ object AppDetailsDialog {
         } catch (e: ActivityNotFoundException) {
             e.printStackTrace()
             context.showToast(R.string.nc_apps_cannot_open)
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+            context.showToast(R.string.nc_apps_cannot_open)
         }
     }
 }

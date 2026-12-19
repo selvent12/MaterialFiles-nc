@@ -6,6 +6,8 @@
 package me.zhanghai.android.files.provider.sftp.client
 
 import java8.nio.channels.SeekableByteChannel
+import me.zhanghai.android.files.nc.net.LanTrustStore
+import me.zhanghai.android.files.nc.net.LocalNetwork
 import me.zhanghai.android.files.provider.common.LocalWatchService
 import me.zhanghai.android.files.provider.common.NotifyEntryModifiedSeekableByteChannel
 import me.zhanghai.android.files.util.closeSafe
@@ -18,7 +20,6 @@ import net.schmizz.sshj.sftp.Response
 import net.schmizz.sshj.sftp.SFTPClient
 import net.schmizz.sshj.sftp.SFTPException
 import net.schmizz.sshj.transport.TransportException
-import net.schmizz.sshj.transport.verification.PromiscuousVerifier
 import net.schmizz.sshj.userauth.UserAuthException
 import java.io.IOException
 import java.util.Collections
@@ -237,13 +238,14 @@ object Client {
             }
             val authentication = authenticator.getAuthentication(authority)
                 ?: throw ClientException("No authentication found for $authority")
-            val sshClient = SSHClient().apply { addHostKeyVerifier(PromiscuousVerifier()) }
+            val sshClient = SSHClient().apply {
+                addHostKeyVerifier(
+                    LanTrustStore.createSshHostKeyVerifier(authority.host, authority.port)
+                )
+            }
             try {
                 // nc: local network servers only
-                sshClient.connect(
-                    me.zhanghai.android.files.nc.net.LocalNetwork.resolve(authority.host),
-                    authority.port
-                )
+                sshClient.connect(LocalNetwork.resolve(authority.host), authority.port)
             } catch (e: IOException) {
                 sshClient.closeSafe()
                 throw ClientException(e)
@@ -257,7 +259,12 @@ object Client {
                 sshClient.closeSafe()
                 throw ClientException(e)
             }
-            client = sshClient.newSFTPClient()
+            client = try {
+                sshClient.newSFTPClient()
+            } catch (e: IOException) {
+                sshClient.closeSafe()
+                throw ClientException(e)
+            }
             clients[authority] = client
             return client
         }

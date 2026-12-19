@@ -8,6 +8,7 @@ package me.zhanghai.android.files.settings
 import android.os.Build
 import android.os.Bundle
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.nc.theme.NcTheme
 import me.zhanghai.android.files.theme.custom.CustomThemeHelper
 import me.zhanghai.android.files.theme.custom.ThemeColor
 import me.zhanghai.android.files.theme.night.NightMode
@@ -42,10 +43,15 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         //Settings.MATERIAL_DESIGN_3.observe(viewLifecycleOwner) { CustomThemeHelper.sync() }
         //Settings.NIGHT_MODE.observe(viewLifecycleOwner) { NightModeHelper.sync() }
         //Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner) { CustomThemeHelper.sync() }
+        Settings.NC_THEME.observe(viewLifecycleOwner, this::onNcThemeChanged)
         Settings.THEME_COLOR.observe(viewLifecycleOwner, this::onThemeColorChanged)
         Settings.MATERIAL_DESIGN_3.observe(viewLifecycleOwner, this::onMaterialDesign3Changed)
         Settings.NIGHT_MODE.observe(viewLifecycleOwner, this::onNightModeChanged)
         Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner, this::onBlackNightModeChanged)
+    }
+
+    private fun onNcThemeChanged(ncTheme: NcTheme) {
+        CustomThemeHelper.sync()
     }
 
     private fun onThemeColorChanged(themeColor: ThemeColor) {
@@ -68,8 +74,10 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         super.onResume()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Refresh locale preference summary because we aren't notified for an external change
-            // between system default and the locale that's the current system default.
+            // Refresh locale preference value and summary because we aren't notified for an
+            // external change between system default and the locale that's the current system
+            // default.
+            localePreference.value = localePreference.getPersistedString(null)
             localePreference.notifyChanged()
         }
     }

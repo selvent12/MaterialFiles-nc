@@ -14,6 +14,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
+import me.zhanghai.android.files.R
 import me.zhanghai.android.files.filejob.FileJobReceiver
 import me.zhanghai.android.files.nc.jobs.JobState
 import me.zhanghai.android.files.util.getColorByAttr
@@ -32,7 +34,11 @@ internal class JobProgressBand(context: Context) : LinearLayout(context) {
     init {
         orientation = VERTICAL
         setBackgroundColor(
-            context.getColorByAttr(com.google.android.material.R.attr.colorSurfaceContainer)
+            MaterialColors.getColor(
+                context,
+                com.google.android.material.R.attr.colorSurfaceContainer,
+                context.getColorByAttr(R.attr.colorAppBarSurface)
+            )
         )
         visibility = GONE
     }

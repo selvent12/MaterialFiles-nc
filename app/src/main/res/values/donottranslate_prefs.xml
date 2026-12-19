@@ -34,6 +34,13 @@
     <bool name="pref_default_value_ftp_server_writable">true</bool>
 
     <string name="pref_key_locale">key_locale</string>
+    <string name="pref_key_nc_theme">key_nc_theme</string>
+    <string name="pref_default_value_nc_theme">0</string>
+    <string-array name="pref_entry_values_nc_theme">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </string-array>
     <string name="pref_key_theme_color">key_theme_color</string>
     <string name="pref_default_value_theme_color">0</string>
     <string name="pref_key_material_design_3">key_material_design_3</string>

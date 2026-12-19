@@ -204,7 +204,7 @@ class FileListAdapter(
                 // nc: "Select" first, for remote controls
                 .apply { me.zhanghai.android.files.nc.tv.TvKeys.addSelectItem(menu) }
                 .apply { inflate(R.menu.file_item) }
-            menuButton.setOnClickListener { popupMenu.show() }
+            me.zhanghai.android.files.nc.tv.TvKeys.initFileItem(itemLayout, iconLayout, menuButton)
         }
     }
 
@@ -215,7 +215,8 @@ class FileListAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: List<Any>) {
         val file = getItem(position)
         val isDirectory = file.attributes.isDirectory
-        val isEnabled = isFileSelectable(file) || isDirectory
+        val isSelectable = isFileSelectable(file)
+        val isEnabled = isSelectable || isDirectory
         holder.itemLayout.isEnabled = isEnabled
         holder.menuButton.isEnabled = isEnabled
         val menu = holder.popupMenu.menu
@@ -226,6 +227,10 @@ class FileListAdapter(
         menu.findItem(R.id.action_copy).isVisible = !hasPickOptions
         val checked = file in selectedFiles
         holder.itemLayout.isChecked = checked
+        menu.findItem(R.id.nc_action_select)?.apply {
+            isVisible = isSelectable
+            setTitle(if (checked) R.string.nc_tv_deselect else R.string.nc_tv_select)
+        }
         holder.nameText.apply {
             if (isSingleLineCompat) {
                 val nameEllipsize = nameEllipsize
@@ -256,7 +261,9 @@ class FileListAdapter(
         }
         holder.iconLayout.setOnClickListener { selectFile(file) }
         // nc: Menu / OK held on a remote opens the file's menu, which can also select it
-        me.zhanghai.android.files.nc.tv.TvKeys.bindFileItem(holder.itemLayout, holder.popupMenu) {
+        me.zhanghai.android.files.nc.tv.TvKeys.bindFileItem(
+            holder.itemLayout, holder.menuButton, holder.popupMenu
+        ) {
             selectFile(file)
         }
         val iconRes = file.mimeType.iconRes

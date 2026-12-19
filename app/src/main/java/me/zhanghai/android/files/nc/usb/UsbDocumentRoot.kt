@@ -3,6 +3,7 @@ package me.zhanghai.android.files.nc.usb
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
+import android.os.Environment
 import android.os.storage.StorageVolume
 import android.provider.DocumentsContract
 import java8.nio.file.Path
@@ -23,6 +24,7 @@ import me.zhanghai.android.files.storage.DocumentTree
 import me.zhanghai.android.files.storage.StorageVolumeListLiveData
 import me.zhanghai.android.files.storage.Storages
 import me.zhanghai.android.files.util.isMounted
+import me.zhanghai.android.files.util.supportsExternalStorageManager
 import me.zhanghai.android.files.util.valueCompat
 
 object UsbDocumentRoot {
@@ -34,7 +36,8 @@ object UsbDocumentRoot {
 
     fun isDocumentRootIntent(intent: Intent): Boolean =
         intent.action == Intent.ACTION_VIEW &&
-            (intent.type == MIME_TYPE_ROOT || isDocumentRootUri(intent.data))
+            (intent.type == MIME_TYPE_ROOT ||
+                (intent.type == null && isDocumentRootUri(intent.data)))
 
     fun extractRootId(rootUri: Uri): String? =
         runCatching { DocumentsContract.getRootId(rootUri) }.getOrNull()?.takeIf { it.isNotEmpty() }
@@ -87,10 +90,10 @@ object UsbDocumentRoot {
     }
 
     fun resolvePathImmediately(rootUri: Uri): Path? {
-        findPersistedTreeUri(rootUri)?.let { return it.value.createDocumentTreeRootPath() }
         findStorageVolume(rootUri)?.takeIf { it.isMounted && isDirectlyAccessible(it) }?.let {
             return Paths.get(it.pathCompat)
         }
+        findPersistedTreeUri(rootUri)?.let { return it.value.createDocumentTreeRootPath() }
         return null
     }
 
@@ -106,9 +109,14 @@ object UsbDocumentRoot {
 
     fun persistAndRegisterTreeUri(treeUri: DocumentTreeUri, rootUri: Uri?) {
         treeUri.takePersistablePermission()
-        val rootId = rootUri?.let { extractRootId(it) }
-            ?: runCatching { treeUri.documentId.removeSuffix(":") }.getOrNull()
-        val isTrackedByVolumeList = rootId != null &&
+        val docId = runCatching { treeUri.documentId }.getOrNull()
+        val isRootDocId = docId != null && docId.endsWith(":") &&
+            docId.indexOf(':') == docId.lastIndex
+        val rootId = if (isRootDocId) docId.removeSuffix(":").takeIf { it.isNotEmpty() } else null
+        val isTrackedByVolumeList = Environment::class.supportsExternalStorageManager() &&
+            treeUri.value.authority ==
+                DocumentsContractCompat.EXTERNAL_STORAGE_PROVIDER_AUTHORITY &&
+            rootId != null &&
             StorageVolumeListLiveData.valueCompat.any {
                 !it.isPrimaryCompat && it.isMounted && it.uuidCompat == rootId
             }

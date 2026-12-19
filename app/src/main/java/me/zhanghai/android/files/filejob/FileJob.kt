@@ -16,6 +16,9 @@ abstract class FileJob {
     internal lateinit var service: FileJobService
         private set
 
+    @Volatile
+    internal var isCancelled: Boolean = false
+
     fun runOn(service: FileJobService) {
         this.service = service
         // nc: how the job ended, for the in-app progress and the "done" message
@@ -27,18 +30,27 @@ abstract class FileJob {
             ncError = e
             // TODO
             e.printStackTrace()
+            if (!me.zhanghai.android.files.nc.jobs.JobProgress.isCancellation(e, isCancelled)) {
+                service.showToast(e.toString())
+            }
         } catch (e: Exception) {
             ncError = e
             e.printStackTrace()
             // nc: a job stopped by Cancel is not an error
-            if (!me.zhanghai.android.files.nc.jobs.JobProgress.isCancellation(e)) {
+            if (!me.zhanghai.android.files.nc.jobs.JobProgress.isCancellation(e, isCancelled)) {
                 service.showToast(e.toString())
             }
+        } catch (t: Throwable) {
+            ncError = t
+            throw t
         } finally {
-            service.notificationManager.cancel(id)
-            me.zhanghai.android.files.nc.jobs.JobProgress.finished(
-                this, ncError, me.zhanghai.android.files.nc.jobs.JobProgress.isCancellation(ncError)
+            val cancelled = me.zhanghai.android.files.nc.jobs.JobProgress.isCancellation(
+                ncError, isCancelled
             )
+            // Clear interrupt status before returning the thread to the pool.
+            Thread.interrupted()
+            service.notificationManager.cancel(id)
+            me.zhanghai.android.files.nc.jobs.JobProgress.finished(this, ncError, cancelled)
         }
     }
 

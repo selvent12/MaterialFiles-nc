@@ -24,7 +24,6 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.InterruptedIOException
-import java.util.zip.ZipInputStream
 
 /**
  * Streams the APKs of a bundle (local, SMB or inside an archive) into one [PackageInstaller]
@@ -41,6 +40,7 @@ class InstallApkBundleJob(private val file: Path) : FileJob() {
         } catch (e: IOException) {
             -1L
         }
+        val plan = scanBundlePlan()
         val installer = service.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -58,7 +58,8 @@ class InstallApkBundleJob(private val file: Path) : FileJob() {
                 val counting = CountingInputStream(file.newInputStream().buffered()) { read ->
                     postProgress(fileName, read, total)
                 }
-                ZipInputStream(counting).use { zip ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                ApkBundles.openZipInputStream(counting).use { zip ->
                     while (true) {
                         if (Thread.interrupted()) {
                             throw InterruptedIOException()
@@ -71,13 +72,25 @@ class InstallApkBundleJob(private val file: Path) : FileJob() {
                             ++obbCount
                             continue
                         }
-                        if (!ApkBundles.shouldInstall(entry.name)) {
+                        if (!ApkBundles.shouldInstall(entry.name, plan)) {
                             continue
                         }
-                        // session file names must be unique and must not contain '/'
-                        val name = "${apkCount}_" + entry.name.substringAfterLast('/')
+                        // Use a safe fixed session entry name (unique, no path separators).
+                        val name = "split_${apkCount}.apk"
                         session.openWrite(name, 0, entry.size.takeIf { it >= 0 } ?: -1).use { out ->
-                            zip.copyTo(out, BUFFER_SIZE)
+                            while (true) {
+                                if (Thread.interrupted()) {
+                                    throw InterruptedIOException()
+                                }
+                                val count = zip.read(buffer)
+                                if (count < 0) {
+                                    break
+                                }
+                                out.write(buffer, 0, count)
+                            }
+                            if (Thread.interrupted()) {
+                                throw InterruptedIOException()
+                            }
                             session.fsync(out)
                         }
                         ++apkCount
@@ -102,6 +115,23 @@ class InstallApkBundleJob(private val file: Path) : FileJob() {
                 }
             }
         }
+    }
+
+    @Throws(IOException::class)
+    private fun scanBundlePlan(): ApkBundles.BundlePlan {
+        val entryNames = mutableListOf<String>()
+        ApkBundles.openZipInputStream(file.newInputStream().buffered()).use { zip ->
+            while (true) {
+                if (Thread.interrupted()) {
+                    throw InterruptedIOException()
+                }
+                val entry = zip.nextEntry ?: break
+                if (!entry.isDirectory) {
+                    entryNames.add(entry.name)
+                }
+            }
+        }
+        return ApkBundles.buildPlan(entryNames)
     }
 
     private var lastNotificationMillis = 0L

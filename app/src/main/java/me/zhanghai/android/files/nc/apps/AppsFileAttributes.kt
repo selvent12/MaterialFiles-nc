@@ -5,6 +5,7 @@
 package me.zhanghai.android.files.nc.apps
 
 import android.os.Parcelable
+import java8.nio.file.NoSuchFileException
 import java8.nio.file.attribute.BasicFileAttributeView
 import java8.nio.file.attribute.FileTime
 import kotlinx.parcelize.Parcelize
@@ -46,7 +47,12 @@ internal class AppsFileAttributeView(private val path: AppsPath) : BasicFileAttr
     override fun readAttributes(): AppsFileAttributes =
         when (val node = AppsNode.of(path)) {
             is AppsNode.Directory -> AppsFileAttributes.directory(path)
-            is AppsNode.App -> AppsFileAttributes.app(path, node.app)
+            is AppsNode.App -> {
+                if (!node.app.apkFiles.all { it.isFile }) {
+                    throw NoSuchFileException(path.toString())
+                }
+                AppsFileAttributes.app(path, node.app)
+            }
         }
 
     override fun setTimes(

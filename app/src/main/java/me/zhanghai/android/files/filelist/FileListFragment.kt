@@ -274,13 +274,48 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 .also { callback ->
                     viewModel.breadcrumbLiveData.observe(viewLifecycleOwner) {
                         callback.isEnabled = viewModel.canNavigateUpBreadcrumb
+                        me.zhanghai.android.files.nc.dualpane.DualPane.updateBackEnabled(this)
                     }
                 }
         )
         addOnBackPressedCallback(overlayActionMode.onBackPressedCallback)
-        addOnBackPressedCallback(SpeedDialViewOnBackPressedCallback(binding.speedDialView))
-        binding.drawerLayout?.let {
-            addOnBackPressedCallback(DrawerLayoutOnBackPressedCallback(it))
+        if (me.zhanghai.android.files.nc.dualpane.DualPane.isHosted(this)) {
+            val speedDialCallback = object : OnBackPressedCallback(binding.speedDialView.isOpen) {
+                override fun handleOnBackPressed() {
+                    binding.speedDialView.close()
+                }
+            }
+            binding.speedDialView.setOnChangeListener(object : SpeedDialView.OnChangeListener {
+                override fun onMainActionSelected(): Boolean = false
+
+                override fun onToggleChanged(isOpen: Boolean) {
+                    speedDialCallback.isEnabled = binding.speedDialView.isOpen
+                    me.zhanghai.android.files.nc.dualpane.DualPane.updateBackEnabled(
+                        this@FileListFragment
+                    )
+                }
+            })
+            addOnBackPressedCallback(speedDialCallback)
+        } else {
+            addOnBackPressedCallback(SpeedDialViewOnBackPressedCallback(binding.speedDialView))
+        }
+        binding.drawerLayout?.let { drawerLayout ->
+            addOnBackPressedCallback(DrawerLayoutOnBackPressedCallback(drawerLayout))
+            if (me.zhanghai.android.files.nc.dualpane.DualPane.isHosted(this)) {
+                drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+                    override fun onDrawerOpened(drawerView: View) {
+                        me.zhanghai.android.files.nc.dualpane.DualPane.updateBackEnabled(
+                            this@FileListFragment
+                        )
+                    }
+
+                    override fun onDrawerClosed(drawerView: View) {
+                        me.zhanghai.android.files.nc.dualpane.DualPane.updateBackEnabled(
+                            this@FileListFragment
+                        )
+                    }
+                })
+            }
         }
 
         if (!viewModel.hasTrail) {
@@ -355,7 +390,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         // Live data only calls observeForever() on its sources when it is active, so we have to
         // make view type live data active first (so that it can load its initial value) before we
         // register another observer that needs to get the view type.
-        if (binding.persistentDrawerLayout != null) {
+        if (binding.persistentDrawerLayout != null &&
+            !me.zhanghai.android.files.nc.dualpane.DualPane.isHosted(this)) {
             Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.observe(viewLifecycleOwner) {
                 onPersistentDrawerOpenChanged(it)
             }
@@ -408,11 +444,23 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
         // SearchView.OnCloseListener.onClose() is not always called.
         menuBinding.searchItem.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
-            override fun onMenuItemActionExpand(item: MenuItem): Boolean = true
+            override fun onMenuItemActionExpand(item: MenuItem): Boolean {
+                binding.toolbar.post {
+                    me.zhanghai.android.files.nc.dualpane.DualPane.updateBackEnabled(
+                        this@FileListFragment
+                    )
+                }
+                return true
+            }
 
             override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
                 viewModel.isSearchViewExpanded = false
                 viewModel.stopSearching()
+                binding.toolbar.post {
+                    me.zhanghai.android.files.nc.dualpane.DualPane.updateBackEnabled(
+                        this@FileListFragment
+                    )
+                }
                 return true
             }
         })
@@ -455,10 +503,14 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         return when (item.itemId) {
             android.R.id.home -> {
                 binding.drawerLayout?.openDrawer(GravityCompat.START)
-                if (binding.persistentDrawerLayout != null) {
-                    Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.putValue(
-                        !Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.valueCompat
-                    )
+                binding.persistentDrawerLayout?.let { drawer ->
+                    if (me.zhanghai.android.files.nc.dualpane.DualPane.isHosted(this)) {
+                        onPersistentDrawerOpenChanged(!drawer.isDrawerOpen(GravityCompat.START))
+                    } else {
+                        Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.putValue(
+                            !Settings.FILE_LIST_PERSISTENT_DRAWER_OPEN.valueCompat
+                        )
+                    }
                 }
                 true
             }
@@ -592,6 +644,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     private fun onSearchViewExpandedChanged(expanded: Boolean) {
         updateViewSortMenuItems()
+        me.zhanghai.android.files.nc.dualpane.DualPane.updateBackEnabled(this)
     }
 
     private fun onFileListChanged(stateful: Stateful<List<FileItem>>) {
@@ -669,6 +722,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             FileViewType.LIST -> 1
             FileViewType.GRID -> {
                 var widthDp = resources.configuration.screenWidthDp
+                if (me.zhanghai.android.files.nc.dualpane.DualPane.isSideBySide(this)) {
+                    widthDp /= 2
+                }
                 val persistentDrawerLayout = binding.persistentDrawerLayout
                 if (persistentDrawerLayout != null &&
                     persistentDrawerLayout.isDrawerOpen(GravityCompat.START)) {
@@ -912,6 +968,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 AppBarLayoutExpandHackListener(binding.recyclerView)
             )
             overlayActionMode.start(object : ToolbarActionMode.Callback {
+                override fun onToolbarActionModeStarted(toolbarActionMode: ToolbarActionMode) {
+                    me.zhanghai.android.files.nc.dualpane.DualPane.updateBackEnabled(
+                        this@FileListFragment
+                    )
+                }
+
                 override fun onToolbarActionModeMenuItemClicked(
                     toolbarActionMode: ToolbarActionMode,
                     item: MenuItem
@@ -967,6 +1029,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     private fun onOverlayActionModeFinished() {
         viewModel.clearSelectedFiles()
+        me.zhanghai.android.files.nc.dualpane.DualPane.updateBackEnabled(this)
     }
 
     private fun confirmReplaceFile(file: FileItem, setFileName: Boolean = true) {
@@ -985,27 +1048,33 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun cutFiles(files: FileItemSet) {
+        val snapshot = FileItemSet().apply { addAll(files) }
         // nc: on the dual-pane screen, move to the other pane's folder (after a confirmation)
         if (me.zhanghai.android.files.nc.dualpane.DualPane.transfer(
-                this, makePathListForJob(files), false
-            ) { viewModel.addToPasteState(false, files) }) {
-            viewModel.selectFiles(files, false)
+                this,
+                makePathListForJob(snapshot),
+                false,
+                onAccepted = { viewModel.selectFiles(snapshot, false) }
+            ) { viewModel.addToPasteState(false, snapshot) }) {
             return
         }
-        viewModel.addToPasteState(false, files)
-        viewModel.selectFiles(files, false)
+        viewModel.addToPasteState(false, snapshot)
+        viewModel.selectFiles(snapshot, false)
     }
 
     private fun copyFiles(files: FileItemSet) {
+        val snapshot = FileItemSet().apply { addAll(files) }
         // nc: on the dual-pane screen, copy to the other pane's folder (after a confirmation)
         if (me.zhanghai.android.files.nc.dualpane.DualPane.transfer(
-                this, makePathListForJob(files), true
-            ) { viewModel.addToPasteState(true, files) }) {
-            viewModel.selectFiles(files, false)
+                this,
+                makePathListForJob(snapshot),
+                true,
+                onAccepted = { viewModel.selectFiles(snapshot, false) }
+            ) { viewModel.addToPasteState(true, snapshot) }) {
             return
         }
-        viewModel.addToPasteState(true, files)
-        viewModel.selectFiles(files, false)
+        viewModel.addToPasteState(true, snapshot)
+        viewModel.selectFiles(snapshot, false)
     }
 
     private fun confirmDeleteFiles(files: FileItemSet) {
@@ -1482,6 +1551,9 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val path = currentPath.resolve(name)
         FileJobService.create(path, true, requireContext())
     }
+
+    internal val hasTrail: Boolean
+        get() = viewModel.hasTrail
 
     override val currentPath: Path
         get() = viewModel.currentPath

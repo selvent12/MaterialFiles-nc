@@ -23,17 +23,17 @@ report "Tracker / analytics / crash-reporter references" < <(
 
 # Firebase init provider must stay removed (tools:node="remove") while any Firebase artifact could be pulled in.
 if grep -q 'FirebaseInitProvider' app/src/main/AndroidManifest.xml && \
-   ! grep -A2 'FirebaseInitProvider' app/src/main/AndroidManifest.xml | grep -q 'tools:node="remove"'; then
+   ! grep -A4 'FirebaseInitProvider' app/src/main/AndroidManifest.xml | grep -q 'tools:node="remove"'; then
     report "Manifest" <<< 'FirebaseInitProvider is declared without tools:node="remove"'
 fi
 
 # NONFREE blocks are the upstream Play-store build: none may be left in our tree.
 report "NONFREE blocks (upstream Play build)" < <(grep -rnI '#ifdef NONFREE' app/src app/build.gradle build.gradle 2>/dev/null)
 
-# Code that opens network connections by itself (SMB client code is expected and left out).
+# Code that opens network connections by itself (SMB, FTP, and SFTP client code is expected and left out).
 report "Own HTTP connections (check what they contact)" < <(
-    grep -rnI -E 'HttpURLConnection|openConnection\(|okHttpClient\.newCall|\.newCall\(|URL\("http' app/src/main/java 2>/dev/null \
-        | grep -v -E '/provider/smb/|/jcifs/')
+    grep -rnI -E 'HttpURLConnection|openConnection\(|OkHttpClient|okHttpClient|\.newCall\(|URL\("http|Retrofit|Volley' app/src/main/java 2>/dev/null \
+        | grep -v -E '/provider/(smb|ftp|sftp)/|/jcifs/')
 
 # Update checks against a server.
 report "Update checks" < <(grep -rnI -i -E 'checkForUpdate|update[_-]?check|api\.github\.com|/releases/latest' app/src/main 2>/dev/null)

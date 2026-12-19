@@ -4,6 +4,7 @@
 
 package me.zhanghai.android.files.nc.install
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -12,11 +13,11 @@ import android.content.IntentSender
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.Toast
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.core.app.NotificationManagerCompat
 import me.zhanghai.android.files.R
-import me.zhanghai.android.files.app.BackgroundActivityStarter
+import me.zhanghai.android.files.app.backgroundActivityStartNotificationTemplate
 import me.zhanghai.android.files.util.showToast
+import me.zhanghai.android.files.util.startActivitySafe
 
 /**
  * Result of a [PackageInstaller] session committed by [InstallApkBundleJob]: shows Android's own
@@ -28,7 +29,7 @@ class ApkBundleInstallReceiver : BroadcastReceiver() {
         val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            PendingInstallConfirmation.clear(sessionId)
+            PendingInstallConfirmation.clear(sessionId, context)
         }
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
@@ -38,14 +39,17 @@ class ApkBundleInstallReceiver : BroadcastReceiver() {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 } ?: return
-                if (!isInForeground) {
-                    PendingInstallConfirmation.put(sessionId, confirm)
+                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (PendingInstallConfirmation.putIfBackground(sessionId, confirm)) {
+                    context.startActivitySafe(confirm)
+                } else {
+                    notifyConfirmation(
+                        confirm,
+                        context.getString(R.string.nc_install_bundle_confirm_title_format, fileName),
+                        context.getString(R.string.nc_install_bundle_confirm_text),
+                        context
+                    )
                 }
-                BackgroundActivityStarter.startActivity(
-                    confirm,
-                    context.getString(R.string.nc_install_bundle_confirm_title_format, fileName),
-                    context.getString(R.string.nc_install_bundle_confirm_text), context
-                )
             }
             PackageInstaller.STATUS_SUCCESS ->
                 context.showToast(
@@ -65,10 +69,28 @@ class ApkBundleInstallReceiver : BroadcastReceiver() {
         }
     }
 
-    private val isInForeground: Boolean
-        get() = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(
-            Lifecycle.State.STARTED
+    @SuppressLint("MissingPermission")
+    private fun notifyConfirmation(
+        intent: Intent,
+        title: CharSequence,
+        text: CharSequence?,
+        context: Context
+    ) {
+        val pendingIntent = PendingIntent.getActivity(
+            context, intent.hashCode(), intent, PendingIntent.FLAG_ONE_SHOT or
+                PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val notification = backgroundActivityStartNotificationTemplate.createBuilder(context)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(pendingIntent)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(intent.hashCode(), notification)
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+        }
+    }
 
     companion object {
         private const val EXTRA_FILE_NAME = "me.zhanghai.android.files.nc.extra.FILE_NAME"

@@ -17,6 +17,7 @@ import me.zhanghai.android.files.filejob.FileJob
 import me.zhanghai.android.files.filelist.name
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
 import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
 import java.nio.channels.ClosedByInterruptException
 
 /** What a running file job shows: the same title, text and progress as its notification. */
@@ -76,17 +77,33 @@ object JobProgress {
         }
     }
 
+    fun discard(id: Int) {
+        synchronized(lock) {
+            descriptions.remove(id)
+            if (states.remove(id) != null) {
+                _liveData.postValue(states.values.toList())
+            }
+        }
+    }
+
     /**
-     * Whether [error] means the job was stopped by Cancel. Cancel interrupts the job's thread,
+     * Whether [throwable] means the job was stopped by Cancel. Cancel interrupts the job's thread,
      * which shows up as an [InterruptedIOException], or as a [ClosedByInterruptException] when it
      * happens inside a channel transfer, possibly wrapped by the file system.
      */
-    fun isCancellation(error: Throwable?): Boolean {
-        error ?: return false
+    fun isCancellation(throwable: Throwable?, isJobCancelled: Boolean = false): Boolean {
+        if (isJobCancelled) {
+            return true
+        }
+        throwable ?: return false
+        val causes = generateSequence(throwable) { it.cause }.take(16).toList()
+        if (causes.any { it is SocketTimeoutException }) {
+            return false
+        }
         if (Thread.currentThread().isInterrupted) {
             return true
         }
-        return generateSequence(error) { it.cause }.take(16).any {
+        return causes.any {
             it is InterruptedIOException || it is ClosedByInterruptException ||
                 it is InterruptedException
         }

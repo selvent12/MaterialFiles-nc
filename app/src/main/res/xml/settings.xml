@@ -15,6 +15,14 @@
             android:key="@string/pref_key_locale"
             android:title="@string/settings_locale_title" />
 
+        <rikka.preference.SimpleMenuPreference
+            android:key="@string/pref_key_nc_theme"
+            android:title="@string/nc_settings_theme_title"
+            android:defaultValue="@string/pref_default_value_nc_theme"
+            android:entries="@array/nc_settings_theme_entries"
+            android:entryValues="@array/pref_entry_values_nc_theme"
+            app:useSimpleSummaryProvider="true" />
+
         <me.zhanghai.android.files.theme.custom.ThemeColorPreference
             android:key="@string/pref_key_theme_color"
             android:title="@string/settings_theme_color_title"

@@ -29,6 +29,7 @@ import java8.nio.file.NoSuchFileException
 import java8.nio.file.OpenOption
 import java8.nio.file.Path
 import java8.nio.file.ProviderMismatchException
+import java8.nio.file.StandardOpenOption
 import java8.nio.file.attribute.BasicFileAttributes
 import java8.nio.file.attribute.FileAttribute
 import java8.nio.file.attribute.FileAttributeView
@@ -40,6 +41,8 @@ import me.zhanghai.android.files.provider.common.PathListDirectoryStream
 import me.zhanghai.android.files.provider.common.PathObservable
 import me.zhanghai.android.files.provider.common.PathObservableProvider
 import me.zhanghai.android.files.provider.common.ReadOnlyFileSystemException
+import me.zhanghai.android.files.provider.common.Searchable
+import me.zhanghai.android.files.provider.common.WalkFileTreeSearchable
 import me.zhanghai.android.files.provider.common.toAccessModes
 import me.zhanghai.android.files.provider.common.toOpenOptions
 import java.io.IOException
@@ -69,7 +72,7 @@ internal sealed class AppsNode {
     }
 }
 
-object AppsFileSystemProvider : FileSystemProvider(), PathObservableProvider {
+object AppsFileSystemProvider : FileSystemProvider(), PathObservableProvider, Searchable {
     private const val SCHEME = "apps"
 
     internal val fileSystem = AppsFileSystem(this)
@@ -103,13 +106,26 @@ object AppsFileSystemProvider : FileSystemProvider(), PathObservableProvider {
     private fun Path.asAppsPath(): AppsPath =
         this as? AppsPath ?: throw ProviderMismatchException(toString())
 
+    private fun requireReadOnlyOptions(path: AppsPath, options: Collection<OpenOption>) {
+        if (options.any {
+                it == StandardOpenOption.WRITE || it == StandardOpenOption.APPEND ||
+                    it == StandardOpenOption.CREATE || it == StandardOpenOption.CREATE_NEW ||
+                    it == StandardOpenOption.TRUNCATE_EXISTING ||
+                    it == StandardOpenOption.DELETE_ON_CLOSE
+            }) {
+            throw ReadOnlyFileSystemException(path.toString())
+        }
+        val openOptions = options.toSet().toOpenOptions()
+        if (openOptions.write || openOptions.append || openOptions.create ||
+            openOptions.createNew || openOptions.truncateExisting || openOptions.deleteOnClose) {
+            throw ReadOnlyFileSystemException(path.toString())
+        }
+    }
+
     @Throws(IOException::class)
     override fun newInputStream(file: Path, vararg options: OpenOption): InputStream {
         val path = file.asAppsPath()
-        val openOptions = options.toOpenOptions()
-        if (openOptions.write || openOptions.append) {
-            throw ReadOnlyFileSystemException(path.toString())
-        }
+        requireReadOnlyOptions(path, options.asList())
         return when (val node = AppsNode.of(path)) {
             is AppsNode.Directory -> throw IsDirectoryException(path.toString())
             is AppsNode.App -> node.app.open()
@@ -126,18 +142,10 @@ object AppsFileSystemProvider : FileSystemProvider(), PathObservableProvider {
         vararg attributes: FileAttribute<*>
     ): SeekableByteChannel {
         val path = file.asAppsPath()
-        val openOptions = options.toOpenOptions()
-        if (openOptions.write || openOptions.append) {
-            throw ReadOnlyFileSystemException(path.toString())
-        }
+        requireReadOnlyOptions(path, options)
         return when (val node = AppsNode.of(path)) {
             is AppsNode.Directory -> throw IsDirectoryException(path.toString())
-            // A split app is a zip written while it is read: it has no random access.
-            is AppsNode.App -> if (node.app.isSplit) {
-                throw IOException("A split app can only be copied: $path")
-            } else {
-                ApkFileChannel(node.app.apkFiles[0])
-            }
+            is AppsNode.App -> node.app.openChannel()
         }
     }
 
@@ -241,6 +249,17 @@ object AppsFileSystemProvider : FileSystemProvider(), PathObservableProvider {
     override fun observe(path: Path, intervalMillis: Long): PathObservable {
         path.asAppsPath()
         return AppsPathObservable(intervalMillis)
+    }
+
+    @Throws(IOException::class)
+    override fun search(
+        directory: Path,
+        query: String,
+        intervalMillis: Long,
+        listener: (List<Path>) -> Unit
+    ) {
+        directory.asAppsPath()
+        WalkFileTreeSearchable.search(directory, query, intervalMillis, listener)
     }
 }
 

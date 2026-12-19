@@ -13,6 +13,7 @@ import me.zhanghai.android.files.R
 import me.zhanghai.android.files.app.AppActivity
 import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.file.asMimeTypeOrNull
+import me.zhanghai.android.files.file.isInAppPrivateDir
 import me.zhanghai.android.files.filejob.FileJobService
 import me.zhanghai.android.files.filelist.FileListActivity
 import me.zhanghai.android.files.nc.usb.OpenDocumentRootActivity
@@ -38,12 +39,12 @@ class SaveAsActivity : AppActivity() {
         }
         val mimeType = intent.type?.asMimeTypeOrNull() ?: MimeType.ANY
         val path = intent.saveAsPath
-        if (path == null) {
+        val title = path?.fileName?.toString()
+        if (path == null || title == null || path.isInAppPrivateDir()) {
             showToast(R.string.save_as_error)
             finish()
             return
         }
-        val title = path.fileName.toString()
         val initialPath =
             Paths.get(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).path
@@ -56,7 +57,13 @@ class SaveAsActivity : AppActivity() {
             finish()
             return
         }
-        FileJobService.save(intent.saveAsPath!!, result, this)
+        val sourcePath = intent.saveAsPath
+        if (sourcePath == null || sourcePath.isInAppPrivateDir()) {
+            showToast(R.string.save_as_error)
+            finish()
+            return
+        }
+        FileJobService.save(sourcePath, result, this)
         finish()
     }
 }

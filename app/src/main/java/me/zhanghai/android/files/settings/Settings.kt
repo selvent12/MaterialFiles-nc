@@ -17,6 +17,7 @@ import me.zhanghai.android.files.filelist.FileViewType
 import me.zhanghai.android.files.filelist.OpenApkDefaultAction
 import me.zhanghai.android.files.navigation.BookmarkDirectory
 import me.zhanghai.android.files.navigation.StandardDirectorySettings
+import me.zhanghai.android.files.nc.theme.NcTheme
 import me.zhanghai.android.files.provider.root.RootStrategy
 import me.zhanghai.android.files.storage.FileSystemRoot
 import me.zhanghai.android.files.storage.PrimaryStorageVolume
@@ -66,38 +67,10 @@ object Settings {
     val CREATE_ARCHIVE_TYPE: SettingLiveData<Int> =
         ResourceIdSettingLiveData(R.string.pref_key_create_archive_type, R.id.zipRadio)
 
-    val FTP_SERVER_ANONYMOUS_LOGIN: SettingLiveData<Boolean> =
-        BooleanSettingLiveData(
-            R.string.pref_key_ftp_server_anonymous_login,
-            R.bool.pref_default_value_ftp_server_anonymous_login
-        )
-
-    val FTP_SERVER_USERNAME: SettingLiveData<String> =
-        StringSettingLiveData(
-            R.string.pref_key_ftp_server_username, R.string.pref_default_value_ftp_server_username
-        )
-
-    val FTP_SERVER_PASSWORD: SettingLiveData<String> =
-        StringSettingLiveData(
-            R.string.pref_key_ftp_server_password, R.string.pref_default_value_empty
-        )
-
-    val FTP_SERVER_PORT: SettingLiveData<Int> =
-        IntegerSettingLiveData(
-            R.string.pref_key_ftp_server_port, R.integer.pref_default_value_ftp_server_port
-        )
-
-    val FTP_SERVER_HOME_DIRECTORY: SettingLiveData<Path> =
-        ParcelValueSettingLiveData(
-            R.string.pref_key_ftp_server_home_directory,
-            @Suppress("DEPRECATION")
-            Paths.get(Environment.getExternalStorageDirectory().absolutePath)
-        )
-
-    val FTP_SERVER_WRITABLE: SettingLiveData<Boolean> =
-        BooleanSettingLiveData(
-            R.string.pref_key_ftp_server_writable, R.bool.pref_default_value_ftp_server_writable
-        )
+    // nc: optional Norton Commander color themes (Off / NC Slate / Midnight NC)
+    val NC_THEME: SettingLiveData<NcTheme> = EnumSettingLiveData(
+        R.string.pref_key_nc_theme, R.string.pref_default_value_nc_theme, NcTheme::class.java
+    )
 
     val THEME_COLOR: SettingLiveData<ThemeColor> =
         EnumSettingLiveData(

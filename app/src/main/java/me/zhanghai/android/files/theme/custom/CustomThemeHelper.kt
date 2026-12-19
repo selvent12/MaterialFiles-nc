@@ -15,6 +15,7 @@ import me.zhanghai.android.files.R
 import me.zhanghai.android.files.compat.recreateCompat
 import me.zhanghai.android.files.compat.setThemeCompat
 import me.zhanghai.android.files.compat.themeResIdCompat
+import me.zhanghai.android.files.nc.theme.NcTheme
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.theme.night.NightModeHelper
 import me.zhanghai.android.files.util.SimpleActivityLifecycleCallbacks
@@ -66,6 +67,19 @@ object CustomThemeHelper {
     private fun getCustomThemeRes(@StyleRes baseThemeRes: Int, context: Context): Int {
         val resources = context.resources
         val baseThemeName = resources.getResourceName(baseThemeRes)
+        val ncTheme = Settings.NC_THEME.valueCompat
+        if (ncTheme != NcTheme.NONE) {
+            val defaultThemeName = resources.getResourceEntryName(R.style.Theme_MaterialFiles)
+            val ncThemeName = resources.getResourceEntryName(
+                when (ncTheme) {
+                    NcTheme.SLATE -> R.style.Theme_MaterialFiles_NcSlate
+                    NcTheme.MIDNIGHT -> R.style.Theme_MaterialFiles_NcMidnight
+                    NcTheme.NONE -> error("Unreachable")
+                }
+            )
+            val customThemeName = baseThemeName.replace(defaultThemeName, ncThemeName)
+            return resources.getIdentifier(customThemeName, null, null)
+        }
         val customThemeName = if (Settings.MATERIAL_DESIGN_3.valueCompat) {
             val defaultThemeName = resources.getResourceEntryName(R.style.Theme_MaterialFiles)
             val material3ThemeName =

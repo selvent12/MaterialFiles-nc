@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Platform.V27.Theme.MaterialFiles.Nc" parent="Platform.V23.Theme.MaterialFiles.Nc">
+        <item name="android:navigationBarColor">?colorPrimaryDark</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="Platform.Theme.MaterialFiles.Nc" parent="Platform.V27.Theme.MaterialFiles.Nc" />
+</resources>

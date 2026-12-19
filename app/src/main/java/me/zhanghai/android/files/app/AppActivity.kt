@@ -8,6 +8,7 @@ package me.zhanghai.android.files.app
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import me.zhanghai.android.files.nc.install.PendingInstallConfirmation
 import me.zhanghai.android.files.theme.custom.CustomThemeHelper
 import me.zhanghai.android.files.theme.night.NightModeHelper
 
@@ -28,6 +29,18 @@ abstract class AppActivity : AppCompatActivity() {
         CustomThemeHelper.apply(this)
 
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        PendingInstallConfirmation.onActivityResumed(this)
+    }
+
+    override fun onPause() {
+        PendingInstallConfirmation.onActivityPaused()
+
+        super.onPause()
     }
 
     override fun onSupportNavigateUp(): Boolean {

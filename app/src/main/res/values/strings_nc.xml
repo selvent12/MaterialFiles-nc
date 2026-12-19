@@ -38,7 +38,7 @@
     <string name="nc_smb_error_access_denied">Access denied: this account has no rights on this folder</string>
     <string name="nc_smb_error_bad_share">The shared folder does not exist on the server. Check the Path field.</string>
     <string name="nc_smb_error_not_local">Only servers on the local network are allowed.</string>
-    <string name="nc_smb_error_unreachable">The server does not answer. Check the address, that you are on the same network and that file sharing is on.</string>
+    <string name="nc_smb_error_unreachable">The server does not answer. Check the address, that you are on the same network and that the server is running.</string>
     <string name="nc_smb_error_unknown_host">Server not found by name. Try its IP address.</string>
     <plurals name="nc_job_copy_done_format">
         <item quantity="one">Copy done: %1$d item → %2$s</item>
@@ -72,4 +72,10 @@
     <string name="nc_about_fork_title">Fork of Material Files</string>
     <string name="nc_dual_pane_side_by_side">Both panes side by side</string>
     <string name="nc_storage_primary_name">Internal storage</string>
+    <string name="nc_settings_theme_title">Norton Commander theme</string>
+    <string-array name="nc_settings_theme_entries">
+        <item>Off (standard theme)</item>
+        <item>NC Slate (navy &amp; cyan)</item>
+        <item>Midnight NC (deep navy &amp; amber)</item>
+    </string-array>
 </resources>

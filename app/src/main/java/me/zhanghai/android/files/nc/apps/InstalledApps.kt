@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.os.SystemClock
 import androidx.core.content.pm.PackageInfoCompat
+import java8.nio.channels.SeekableByteChannel
 import me.zhanghai.android.files.app.application
 import java.io.File
 import java.io.FileInputStream
@@ -45,6 +46,11 @@ internal class InstalledApp(
     fun open(): InputStream =
         if (isSplit) SplitApkZip.open(zipEntries) else FileInputStream(apkFiles[0])
 
+    /** Read-only random-access channel for single APKs and split-app ZIPs. */
+    @Throws(IOException::class)
+    fun openChannel(): SeekableByteChannel =
+        if (isSplit) SplitApkZip.openChannel(zipEntries) else ApkFileChannel(apkFiles[0])
+
     internal fun baseFileName(): String {
         val version = versionName?.takeIf { it.isNotBlank() } ?: versionCode.toString()
         return "${sanitize(label).ifEmpty { packageName }}_${sanitize(version)}"
@@ -57,8 +63,38 @@ internal class InstalledApp(
         private val ILLEGAL_CHARS = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
         private val WHITESPACE = Regex("\\s+")
 
-        private fun sanitize(text: String): String =
-            text.replace(ILLEGAL_CHARS, "_").trim().replace(WHITESPACE, "_").trimStart('.').take(80)
+        private fun sanitize(text: String): String {
+            val cleaned = text.replace(ILLEGAL_CHARS, "_")
+                .trim()
+                .replace(WHITESPACE, "_")
+                .trimStart('.')
+            val result = StringBuilder(minOf(cleaned.length, 80))
+            var i = 0
+            while (i < cleaned.length && result.length < 80) {
+                val ch = cleaned[i]
+                if (ch.isHighSurrogate()) {
+                    if (i + 1 < cleaned.length && cleaned[i + 1].isLowSurrogate()) {
+                        if (result.length + 2 <= 80) {
+                            result.append(ch)
+                            result.append(cleaned[i + 1])
+                        } else {
+                            break
+                        }
+                        i += 2
+                        continue
+                    } else {
+                        ++i
+                        continue
+                    }
+                } else if (ch.isLowSurrogate()) {
+                    ++i
+                    continue
+                }
+                result.append(ch)
+                ++i
+            }
+            return result.toString()
+        }
     }
 }
 
@@ -84,14 +120,23 @@ internal object InstalledApps {
 
     @Synchronized
     fun find(system: Boolean, fileName: String): InstalledApp? {
-        val cached = listings[indexOf(system)]
-        val listing = if (cached != null
-            && SystemClock.elapsedRealtime() - cached.time < CACHE_MILLIS) {
-            cached
-        } else {
-            load(system)
+        val index = indexOf(system)
+        val cached = listings[index]
+        val fromCache = cached != null &&
+            SystemClock.elapsedRealtime() - cached.time < CACHE_MILLIS
+        val listing = if (fromCache) cached else load(system)
+        val app = listing.apps[fileName] ?: return null
+        if (app.apkFiles.all { it.isFile }) {
+            return app
         }
-        return listing.apps[fileName]
+        if (fromCache) {
+            listings[index] = null
+            val refreshed = load(system).apps[fileName]
+            if (refreshed != null && refreshed.apkFiles.all { it.isFile }) {
+                return refreshed
+            }
+        }
+        return null
     }
 
     @Synchronized
@@ -122,13 +167,21 @@ internal object InstalledApps {
         val nameCounts = apps.groupingBy { it.baseFileName() + it.extension }.eachCount()
         val byName = LinkedHashMap<String, InstalledApp>()
         for (app in apps) {
-            val name = app.baseFileName() + app.extension
-            app.fileName = if (nameCounts.getValue(name) > 1) {
-                "${app.baseFileName()}_${app.packageName}${app.extension}"
+            val base = app.baseFileName()
+            val ext = app.extension
+            val initial = base + ext
+            var candidate = if (nameCounts.getValue(initial) > 1) {
+                "${base}_${app.packageName}$ext"
             } else {
-                name
+                initial
             }
-            byName[app.fileName] = app
+            var counter = 2
+            while (candidate in byName) {
+                candidate = "${base}_${app.packageName}_$counter$ext"
+                ++counter
+            }
+            app.fileName = candidate
+            byName[candidate] = app
         }
         return Listing(SystemClock.elapsedRealtime(), byName).also {
             listings[indexOf(system)] = it

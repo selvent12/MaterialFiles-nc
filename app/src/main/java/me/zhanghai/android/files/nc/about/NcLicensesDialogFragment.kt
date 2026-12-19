@@ -29,10 +29,14 @@ class NcLicensesDialogFragment : AppCompatDialogFragment() {
         notices = if (savedInstanceState != null) {
             savedInstanceState.getState<State>().notices
         } else {
-            NoticesXmlParser.parse(resources.openRawResource(R.raw.nc_licenses)).apply {
-                NoticesXmlParser.parse(resources.openRawResource(R.raw.licenses)).notices
-                    .forEach { addNotice(it) }
-                addNotice(LicensesDialog.LICENSES_DIALOG_NOTICE)
+            resources.openRawResource(R.raw.nc_licenses).use { ncStream ->
+                NoticesXmlParser.parse(ncStream).apply {
+                    resources.openRawResource(R.raw.licenses).use { upstreamStream ->
+                        NoticesXmlParser.parse(upstreamStream).notices
+                            .forEach { addNotice(it) }
+                    }
+                    addNotice(LicensesDialog.LICENSES_DIALOG_NOTICE)
+                }
             }
         }
     }

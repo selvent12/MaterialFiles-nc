@@ -162,27 +162,7 @@ class EditSmbServerFragment : Fragment() {
         val host = binding.hostEdit.text.toString().takeIfNotEmpty()
         val port = binding.portEdit.text.toString().takeIfNotEmpty()?.toIntOrNull()
             ?: Authority.DEFAULT_PORT
-        val path = binding.pathEdit.text.toString().trim()
-        val username: String
-        val domain: String?
-        when (authenticationType) {
-            AuthenticationType.PASSWORD -> {
-                username = binding.usernameEdit.text.toString()
-                domain = binding.domainEdit.text.toString().takeIfNotEmpty()
-            }
-            AuthenticationType.GUEST -> {
-                AuthenticationContext.guest().let {
-                    username = it.username
-                    domain = it.domain
-                }
-            }
-            AuthenticationType.ANONYMOUS -> {
-                AuthenticationContext.anonymous().let {
-                    username = it.username
-                    domain = it.domain
-                }
-            }
-        }
+        val path = binding.pathEdit.text.toString().trim().trimStart('/')
         binding.nameLayout.placeholderText = if (host != null) {
             // nc: the default name is the address without "user@" in front
             me.zhanghai.android.files.nc.smb.SmbNames.defaultName(host, port, path)
@@ -286,7 +266,7 @@ class EditSmbServerFragment : Fragment() {
                 errorEdit = binding.portEdit
             }
         }
-        val path = binding.pathEdit.text.toString().trim()
+        val path = binding.pathEdit.text.toString().trim().trimStart('/')
         val name = binding.nameEdit.text.toString().takeIfNotEmpty()
         val username: String?
         val domain: String?

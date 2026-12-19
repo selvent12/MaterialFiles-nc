@@ -9,6 +9,10 @@ import java8.nio.file.Path as Java8Path
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.SocketAddress
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.chrono.IsoChronology
@@ -17,6 +21,8 @@ import java.util.Collections
 import java.util.Locale
 import java.util.WeakHashMap
 import java8.nio.channels.SeekableByteChannel
+import me.zhanghai.android.files.nc.net.LanTrustStore
+import me.zhanghai.android.files.nc.net.LocalNetwork
 import me.zhanghai.android.files.provider.common.DelegateInputStream
 import me.zhanghai.android.files.provider.common.DelegateOutputStream
 import me.zhanghai.android.files.provider.common.LocalWatchService
@@ -28,6 +34,7 @@ import org.apache.commons.net.ftp.FTPCmd
 import org.apache.commons.net.ftp.FTPFile
 import org.apache.commons.net.ftp.FTPReply
 import org.apache.commons.net.ftp.FTPSClient
+import javax.net.SocketFactory
 
 object Client {
     private val TIMESTAMP_FORMATTER =
@@ -84,11 +91,15 @@ object Client {
             // This has to be set before connect().
             controlEncoding = authority.encoding
             listHiddenFiles = true
-            // nc: local network servers only
-            connect(
-                me.zhanghai.android.files.nc.net.LocalNetwork.resolve(authority.host),
-                authority.port
-            )
+            // nc: local network servers only; pin resolved InetAddress via SocketFactory while
+            // passing authority.host to connect() so FTPSClient preserves TLS SNI and avoids
+            // DNS TOCTOU.
+            val resolvedAddress = LocalNetwork.resolve(authority.host)
+            setSocketFactory(PinnedAddressSocketFactory(resolvedAddress))
+            if (this is FTPSClient) {
+                trustManager = LanTrustStore.createFtpTrustManager(authority.host, authority.port)
+            }
+            connect(authority.host, authority.port)
             try {
                 if (!FTPReply.isPositiveCompletion(replyCode)) {
                     throwNegativeReplyCodeException()
@@ -367,5 +378,38 @@ object Client {
                 releaseClient(authority, client)
             }
         }
+    }
+
+    private class PinnedAddressSocketFactory(
+        private val pinnedAddress: InetAddress
+    ) : SocketFactory() {
+        override fun createSocket(): Socket = object : Socket() {
+            override fun connect(endpoint: SocketAddress, timeout: Int) {
+                val target = (endpoint as? InetSocketAddress)?.let {
+                    InetSocketAddress(pinnedAddress, it.port)
+                } ?: endpoint
+                super.connect(target, timeout)
+            }
+        }
+
+        override fun createSocket(host: String, port: Int): Socket =
+            Socket(pinnedAddress, port)
+
+        override fun createSocket(
+            host: String,
+            port: Int,
+            localHost: InetAddress,
+            localPort: Int
+        ): Socket = Socket(pinnedAddress, port, localHost, localPort)
+
+        override fun createSocket(host: InetAddress, port: Int): Socket =
+            Socket(pinnedAddress, port)
+
+        override fun createSocket(
+            address: InetAddress,
+            port: Int,
+            localAddress: InetAddress,
+            localPort: Int
+        ): Socket = Socket(pinnedAddress, port, localAddress, localPort)
     }
 }

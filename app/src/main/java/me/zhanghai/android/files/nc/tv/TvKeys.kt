@@ -24,7 +24,22 @@ object TvKeys {
         menu.add(Menu.NONE, R.id.nc_action_select, Menu.NONE, R.string.nc_tv_select)
     }
 
-    fun bindFileItem(itemView: View, popupMenu: PopupMenu, toggleSelection: () -> Unit) {
+    fun initFileItem(itemView: View, iconLayout: View, menuButton: View) {
+        if (TvUi.isTv(itemView.context)) {
+            // One focus stop per file on TV. The icon (tap to select) has no focus highlight, so
+            // the focus would seem lost on it, and from the "⋮" button Left jumps to odd places.
+            // The row itself does both: Menu / OK held opens the menu, which has "Select".
+            iconLayout.isFocusable = false
+            menuButton.isFocusable = false
+        }
+    }
+
+    fun bindFileItem(
+        itemView: View,
+        menuButton: View,
+        popupMenu: PopupMenu,
+        toggleSelection: () -> Unit
+    ) {
         val selectItem = popupMenu.menu.findItem(R.id.nc_action_select) ?: return
         selectItem.setOnMenuItemClickListener {
             toggleSelection()
@@ -35,14 +50,8 @@ object TvKeys {
             selectItem.setTitle(if (checked) R.string.nc_tv_deselect else R.string.nc_tv_select)
             popupMenu.show()
         }
+        menuButton.setOnClickListener { showMenu() }
         itemView.setOnKeyListener(OkAndMenuKeyListener(showMenu))
-        if (TvUi.isTv(itemView.context)) {
-            // One focus stop per file on TV. The icon (tap to select) has no focus highlight, so
-            // the focus would seem lost on it, and from the "⋮" button Left jumps to odd places.
-            // The row itself does both: Menu / OK held opens the menu, which has "Select".
-            itemView.findViewById<View>(R.id.iconLayout)?.isFocusable = false
-            itemView.findViewById<View>(R.id.menuButton)?.isFocusable = false
-        }
     }
 
     private class OkAndMenuKeyListener(private val showMenu: () -> Unit) : View.OnKeyListener {
@@ -51,6 +60,9 @@ object TvKeys {
         private var okLongPressed = false
 
         override fun onKey(view: View, keyCode: Int, event: KeyEvent): Boolean {
+            if (!view.isEnabled) {
+                return false
+            }
             if (keyCode == KeyEvent.KEYCODE_MENU) {
                 if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
                     showMenu()

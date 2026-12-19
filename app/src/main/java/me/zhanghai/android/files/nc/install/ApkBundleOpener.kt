@@ -7,13 +7,13 @@ package me.zhanghai.android.files.nc.install
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.file.FileItem
 import me.zhanghai.android.files.filejob.FileJobService
-import java.io.IOException
 
 /**
  * Called when a file is opened in the file list (the only hook in upstream code:
@@ -43,7 +43,9 @@ object ApkBundleOpener {
                     val isApps = withContext(Dispatchers.IO) {
                         try {
                             ApkBundles.zipStartsWithApk(file.path)
-                        } catch (e: IOException) {
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
                             e.printStackTrace()
                             false
                         }

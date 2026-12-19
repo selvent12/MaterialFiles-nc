@@ -77,8 +77,21 @@ class LocalePreference : ListPreference {
         @Suppress("DEPRECATION")
         get() = getDisplayLanguage(this).capitalize(this)
 
-    override fun getPersistedString(defaultReturnValue: String?): String =
-        applicationLocale?.toLanguageTag() ?: VALUE_SYSTEM_DEFAULT
+    // Exposed for SettingsPreferenceFragment.onResume().
+    public override fun getPersistedString(defaultReturnValue: String?): String {
+        val locale = applicationLocale ?: return VALUE_SYSTEM_DEFAULT
+        val values = entryValues?.map { it.toString() }.orEmpty()
+        val tag = locale.toLanguageTag()
+        values.firstOrNull { it.equals(tag, ignoreCase = true) }?.let { return it }
+        val language = locale.language
+        if (language.isNotEmpty()) {
+            values.firstOrNull {
+                it.isNotEmpty()
+                    && Locale.forLanguageTag(it).language.equals(language, ignoreCase = true)
+            }?.let { return it }
+        }
+        return VALUE_SYSTEM_DEFAULT
+    }
 
     override fun persistString(value: String?): Boolean {
         applicationLocale = if (value != null && value != VALUE_SYSTEM_DEFAULT) {

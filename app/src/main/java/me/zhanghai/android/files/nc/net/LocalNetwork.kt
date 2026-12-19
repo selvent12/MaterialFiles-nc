@@ -8,6 +8,7 @@ import java.io.IOException
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
+import java.net.UnknownHostException
 
 object LocalNetwork {
     /**
@@ -19,6 +20,9 @@ object LocalNetwork {
      */
     @Throws(IOException::class)
     fun resolve(host: String): InetAddress {
+        if (host.isBlank()) {
+            throw UnknownHostException("Empty host")
+        }
         val addresses = InetAddress.getAllByName(host)
         val address = addresses.firstOrNull { it is Inet4Address } ?: addresses.first()
         if (!isLocal(address)) {
