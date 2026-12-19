@@ -84,6 +84,13 @@
                 <data android:mimeType="resource/folder" />
                 <data android:mimeType="vnd.android.document/directory" />
             </intent-filter>
+            <intent-filter tools:ignore="AppLinkUrlError">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:mimeType="vnd.android.document/root"
+                    android:scheme="content" />
+            </intent-filter>
             <!-- @see me.zhanghai.android.files.file.isSupportedArchive -->
             <intent-filter
                 android:label="@string/archive_viewer_title"
@@ -201,6 +208,13 @@
         <activity
             android:name="me.zhanghai.android.files.storage.AddDocumentTreeActivity"
             android:label="@string/storage_add_document_tree_title"
+            android:theme="@style/Theme.MaterialFiles.Translucent" />
+
+        <!-- nc: open a document root (e.g. USB OTG notification) via SAF -->
+        <activity
+            android:name="me.zhanghai.android.files.nc.usb.OpenDocumentRootActivity"
+            android:autoRemoveFromRecents="true"
+            android:exported="false"
             android:theme="@style/Theme.MaterialFiles.Translucent" />
 
         <activity

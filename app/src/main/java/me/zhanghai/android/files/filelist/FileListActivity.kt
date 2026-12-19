@@ -15,9 +15,13 @@ import androidx.fragment.app.commit
 import java8.nio.file.Path
 import me.zhanghai.android.files.app.AppActivity
 import me.zhanghai.android.files.file.MimeType
+import me.zhanghai.android.files.nc.dualpane.DualPaneActivity
+import me.zhanghai.android.files.nc.usb.OpenDocumentRootActivity
+import me.zhanghai.android.files.nc.usb.UsbDocumentRoot
 import me.zhanghai.android.files.util.createIntent
 import me.zhanghai.android.files.util.extraPath
 import me.zhanghai.android.files.util.putArgs
+import me.zhanghai.android.files.util.startActivitySafe
 
 class FileListActivity : AppActivity() {
     private lateinit var fragment: FileListFragment
@@ -29,6 +33,22 @@ class FileListActivity : AppActivity() {
             me.zhanghai.android.files.nc.dualpane.DualPaneActivity.openInsteadOfFileList(this)) {
             finish()
             return
+        }
+
+        if (savedInstanceState == null && UsbDocumentRoot.isDocumentRootIntent(intent)) {
+            val rootUri = intent.data
+            if (rootUri != null) {
+                val immediatePath = UsbDocumentRoot.resolvePathImmediately(rootUri)
+                if (immediatePath != null) {
+                    startActivitySafe(DualPaneActivity.createViewIntent(immediatePath))
+                } else {
+                    startActivitySafe(
+                        OpenDocumentRootActivity.createIntent(rootUri, openInFileList = true)
+                    )
+                }
+                finish()
+                return
+            }
         }
 
         // Calls ensureSubDecor().

@@ -8,6 +8,8 @@ package me.zhanghai.android.files.file
 import java.io.File
 
 object JavaFile {
+    fun canRead(path: String): Boolean = File(path).canRead()
+
     fun isDirectory(path: String): Boolean = File(path).isDirectory
 
     fun getFreeSpace(path: String): Long = File(path).freeSpace

@@ -7,6 +7,7 @@ package me.zhanghai.android.files.navigation
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.storage.StorageVolume
@@ -20,12 +21,16 @@ import me.zhanghai.android.files.about.AboutActivity
 import me.zhanghai.android.files.compat.getDescriptionCompat
 import me.zhanghai.android.files.compat.isPrimaryCompat
 import me.zhanghai.android.files.compat.pathCompat
+import me.zhanghai.android.files.file.DocumentTreeUri
 import me.zhanghai.android.files.file.JavaFile
 import me.zhanghai.android.files.file.asFileSize
+import me.zhanghai.android.files.nc.usb.UsbDocumentRoot
+import me.zhanghai.android.files.provider.document.createDocumentTreeRootPath
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.settings.SettingsActivity
 import me.zhanghai.android.files.settings.StandardDirectoryListActivity
 import me.zhanghai.android.files.storage.AddStorageDialogActivity
+import me.zhanghai.android.files.storage.DocumentTree
 import me.zhanghai.android.files.storage.FileSystemRoot
 import me.zhanghai.android.files.storage.Storage
 import me.zhanghai.android.files.storage.StorageVolumeListLiveData
@@ -142,9 +147,40 @@ private class IntentStorageItem(
 
 private val storageVolumeItems: List<NavigationItem>
     @Size(min = 0)
-    get() =
-        StorageVolumeListLiveData.valueCompat.filter { !it.isPrimaryCompat && it.isMounted }
-            .map { StorageVolumeItem(it) }
+    get() {
+        val visibleDocumentTreeKeys = Settings.STORAGES.valueCompat
+            .filter { it.isVisible }
+            .filterIsInstance<DocumentTree>()
+            .map { it.uri.value.authority to runCatching { it.uri.documentId }.getOrNull() }
+            .toSet()
+        return StorageVolumeListLiveData.valueCompat
+            .filter { volume ->
+                if (volume.isPrimaryCompat || !volume.isMounted) {
+                    return@filter false
+                }
+                val rootUri = UsbDocumentRoot.rootUriFor(volume)
+                if (rootUri != null) {
+                    val key = rootUri.authority to "${UsbDocumentRoot.extractRootId(rootUri)}:"
+                    if (key in visibleDocumentTreeKeys) {
+                        return@filter false
+                    }
+                }
+                true
+            }
+            .map { volume ->
+                if (UsbDocumentRoot.isDirectlyAccessible(volume)) {
+                    StorageVolumeItem(volume)
+                } else {
+                    val persisted = UsbDocumentRoot.findPersistedTreeUri(volume)
+                    val rootUri = UsbDocumentRoot.rootUriFor(volume)
+                    when {
+                        persisted != null -> StorageVolumeDocumentTreeItem(volume, persisted)
+                        rootUri != null -> StorageVolumeRequestAccessItem(volume, rootUri)
+                        else -> StorageVolumeItem(volume)
+                    }
+                }
+            }
+    }
 
 private class StorageVolumeItem(
     private val storageVolume: StorageVolume
@@ -162,6 +198,40 @@ private class StorageVolumeItem(
         getStorageSubtitle(storageVolume.pathCompat, context)
 
     override fun getName(context: Context): String = getTitle(context)
+}
+
+private class StorageVolumeDocumentTreeItem(
+    private val storageVolume: StorageVolume,
+    treeUri: DocumentTreeUri
+) : PathItem(treeUri.value.createDocumentTreeRootPath()), NavigationRoot {
+    override val id: Long
+        get() = storageVolume.hashCode().toLong()
+
+    override val iconRes: Int
+        @DrawableRes
+        get() = R.drawable.sd_card_icon_white_24dp
+
+    override fun getTitle(context: Context): String = storageVolume.getDescriptionCompat(context)
+
+    override fun getName(context: Context): String = getTitle(context)
+}
+
+private class StorageVolumeRequestAccessItem(
+    private val storageVolume: StorageVolume,
+    private val rootUri: Uri
+) : NavigationItem() {
+    override val id: Long
+        get() = storageVolume.hashCode().toLong()
+
+    override val iconRes: Int
+        @DrawableRes
+        get() = R.drawable.sd_card_icon_white_24dp
+
+    override fun getTitle(context: Context): String = storageVolume.getDescriptionCompat(context)
+
+    override fun onClick(listener: Listener) {
+        listener.requestDocumentTreeAccess(rootUri)
+    }
 }
 
 private fun getStorageSubtitle(linuxPath: String, context: Context): String? {

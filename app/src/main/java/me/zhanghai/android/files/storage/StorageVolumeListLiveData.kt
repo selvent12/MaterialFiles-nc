@@ -10,6 +10,8 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
+import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LiveData
@@ -40,6 +42,16 @@ object StorageVolumeListLiveData : LiveData<List<StorageVolume>>() {
                 addDataScheme(ContentResolver.SCHEME_FILE)
             }, ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            storageManager.registerStorageVolumeCallback(
+                application.mainExecutor,
+                object : StorageManager.StorageVolumeCallback() {
+                    override fun onStateChanged(volume: StorageVolume) {
+                        loadValue()
+                    }
+                }
+            )
+        }
     }
 
     private fun loadValue() {

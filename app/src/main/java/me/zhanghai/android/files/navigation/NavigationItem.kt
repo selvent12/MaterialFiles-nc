@@ -8,6 +8,7 @@ package me.zhanghai.android.files.navigation
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import androidx.annotation.DrawableRes
 import java8.nio.file.Path
 import me.zhanghai.android.files.compat.getDrawableCompat
@@ -34,6 +35,7 @@ abstract class NavigationItem {
         val currentPath: Path
         fun navigateTo(path: Path)
         fun navigateToRoot(path: Path)
+        fun requestDocumentTreeAccess(rootUri: Uri)
         fun launchIntent(intent: Intent)
         fun closeNavigationDrawer()
     }

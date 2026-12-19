@@ -44,6 +44,7 @@ import me.zhanghai.android.files.nc.install.PendingInstallConfirmation
 import me.zhanghai.android.files.nc.jobs.JobProgress
 import me.zhanghai.android.files.nc.tv.TvUi
 import me.zhanghai.android.files.util.createIntent
+import me.zhanghai.android.files.util.extraPath
 import me.zhanghai.android.files.util.getColorByAttr
 import me.zhanghai.android.files.util.putArgs
 import me.zhanghai.android.files.util.supportsExternalStorageManager
@@ -133,10 +134,15 @@ class DualPaneActivity : AppActivity() {
         setContentView(createLayout())
         onBackPressedDispatcher.addCallback(this, backCallback)
 
+        val initialPath = if (savedInstanceState == null) intent.extraPath else null
         if (savedInstanceState == null) {
             supportFragmentManager.commit {
                 for (index in 0..1) {
-                    val path = loadPath(preferences, index)
+                    val path = if (index == activePane && initialPath != null) {
+                        initialPath
+                    } else {
+                        loadPath(preferences, index)
+                    }
                     val intent = if (path != null) {
                         FileListActivity.createViewIntent(path)
                     } else {
@@ -175,6 +181,14 @@ class DualPaneActivity : AppActivity() {
         JobProgress.liveData.observe(this) { jobProgressBand?.update(it) }
         // Keeps the tab names current while the visible list navigates.
         window.decorView.viewTreeObserver.addOnGlobalLayoutListener { updateTabs() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val path = intent.extraPath ?: return
+        panes[activePane]?.navigateToRoot(path)
+        updateTabs()
     }
 
     private fun createLayout(): View {
@@ -553,6 +567,12 @@ class DualPaneActivity : AppActivity() {
             activity.startActivity(DualPaneActivity::class.createIntent())
             return true
         }
+
+        fun createViewIntent(path: Path): Intent =
+            DualPaneActivity::class.createIntent()
+                .setAction(Intent.ACTION_VIEW)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .apply { extraPath = path }
     }
 }
 

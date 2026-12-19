@@ -15,8 +15,11 @@ import me.zhanghai.android.files.file.MimeType
 import me.zhanghai.android.files.file.asMimeTypeOrNull
 import me.zhanghai.android.files.filejob.FileJobService
 import me.zhanghai.android.files.filelist.FileListActivity
+import me.zhanghai.android.files.nc.usb.OpenDocumentRootActivity
+import me.zhanghai.android.files.nc.usb.UsbDocumentRoot
 import me.zhanghai.android.files.util.saveAsPath
 import me.zhanghai.android.files.util.showToast
+import me.zhanghai.android.files.util.startActivitySafe
 
 class SaveAsActivity : AppActivity() {
     private val createFileLauncher =
@@ -26,6 +29,13 @@ class SaveAsActivity : AppActivity() {
         super.onCreate(savedInstanceState)
 
         val intent = intent
+        if (UsbDocumentRoot.isDocumentRootIntent(intent)) {
+            intent.data?.let {
+                startActivitySafe(OpenDocumentRootActivity.createIntent(it, openInFileList = true))
+            }
+            finish()
+            return
+        }
         val mimeType = intent.type?.asMimeTypeOrNull() ?: MimeType.ANY
         val path = intent.saveAsPath
         if (path == null) {

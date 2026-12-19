@@ -91,6 +91,9 @@ internal class LinuxPath : ByteStringListPath<LinuxPath>, RootablePath {
                 return@none false
             }
             val storageVolumeDirectory = it.pathFileCompat
+            if (storageVolumeDirectory.path.startsWith("/mnt/media_rw/")) {
+                return@none false
+            }
             if (!file.startsWith(storageVolumeDirectory)) {
                 return@none false
             }

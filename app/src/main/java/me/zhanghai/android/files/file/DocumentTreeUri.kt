@@ -79,4 +79,6 @@ val StorageVolume.documentTreeUri: DocumentTreeUri
     }
 
 val DocumentTreeUri.storageVolume: StorageVolume?
-    get() = StorageVolumeListLiveData.valueCompat.find { it.documentTreeUri == this }
+    get() = StorageVolumeListLiveData.valueCompat.find {
+        runCatching { it.documentTreeUri }.getOrNull() == this
+    }

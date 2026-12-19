@@ -19,6 +19,10 @@ object NavigationItemListLiveData : MediatorLiveData<List<NavigationItem?>>() {
         addSource(Settings.BOOKMARK_DIRECTORIES) { loadValue() }
     }
 
+    fun refresh() {
+        loadValue()
+    }
+
     private fun loadValue() {
         value = navigationItems
     }
