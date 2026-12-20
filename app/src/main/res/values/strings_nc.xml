@@ -64,6 +64,68 @@
         <item quantity="one">Delete stopped (%1$d item)%2$s</item>
         <item quantity="other">Delete stopped (%1$d items)%2$s</item>
     </plurals>
+    <plurals name="nc_job_send_done_format">
+        <item quantity="one">Sent %1$d item → %2$s</item>
+        <item quantity="other">Sent %1$d items → %2$s</item>
+    </plurals>
+    <plurals name="nc_job_send_cancelled_format">
+        <item quantity="one">Send stopped (%1$d item → %2$s)</item>
+        <item quantity="other">Send stopped (%1$d items → %2$s)</item>
+    </plurals>
+    <plurals name="nc_job_receive_done_format">
+        <item quantity="one">Received %1$d item → %2$s</item>
+        <item quantity="other">Received %1$d items → %2$s</item>
+    </plurals>
+    <plurals name="nc_job_receive_cancelled_format">
+        <item quantity="one">Receive stopped (%1$d item → %2$s)</item>
+        <item quantity="other">Receive stopped (%1$d items → %2$s)</item>
+    </plurals>
+    <string name="nc_lan_send_action">Send over LAN</string>
+    <string name="nc_lan_send_title">Send over LAN</string>
+    <string name="nc_lan_receive_title">Receive over LAN</string>
+    <string name="nc_lan_searching">Searching local network…</string>
+    <string name="nc_lan_waiting_acceptance">Waiting for acceptance…</string>
+    <string name="nc_lan_preparing_files">Preparing files…</string>
+    <string name="nc_lan_no_files_to_send">No files to send</string>
+    <string name="nc_lan_enter_address">Enter IP:port</string>
+    <string name="nc_lan_enter_address_hint">IP address or IP:port (e.g. 192.168.1.10)</string>
+    <string name="nc_lan_connect">Connect</string>
+    <string name="nc_lan_connecting">Connecting…</string>
+    <string name="nc_lan_refresh">Refresh</string>
+    <string name="nc_lan_invalid_address">Invalid IP address or port</string>
+    <string name="nc_lan_pin_required_title">PIN required</string>
+    <string name="nc_lan_pin_hint">Enter PIN</string>
+    <string name="nc_lan_rejected">Transfer was declined by the receiver</string>
+    <string name="nc_lan_busy">Receiver is busy with another transfer</string>
+    <string name="nc_lan_no_files_accepted">No files were accepted</string>
+    <string name="nc_lan_error_format">Transfer failed: %1$s</string>
+    <string name="nc_lan_sending_title_format">Sending to %1$s</string>
+    <string name="nc_lan_sending_progress_format">%1$d/%2$d · %3$s (%4$s / %5$s)</string>
+    <string name="nc_lan_device_name_label">Device name</string>
+    <string name="nc_lan_edit_device_name_title">Device name</string>
+    <string name="nc_lan_address_label">Local address</string>
+    <string name="nc_lan_address_unavailable">No local network address</string>
+    <string name="nc_lan_save_folder_label">Save folder</string>
+    <string name="nc_lan_change_folder">Change folder</string>
+    <string name="nc_lan_folder_read_only">Selected folder is read-only</string>
+    <string name="nc_lan_auto_accept">Auto-accept incoming transfers</string>
+    <string name="nc_lan_require_pin">Require PIN</string>
+    <string name="nc_lan_pin_display_format">PIN: %1$s</string>
+    <string name="nc_lan_status_ready">Ready to receive on local network</string>
+    <string name="nc_lan_status_starting">Starting receiver…</string>
+    <string name="nc_lan_incoming_title">Incoming transfer</string>
+    <string name="nc_lan_incoming_message_format">%1$s (%2$s) wants to send %3$s (%4$s).</string>
+    <string name="nc_lan_accept">Accept</string>
+    <string name="nc_lan_decline">Decline</string>
+    <string name="nc_lan_receiving_title">Receiving…</string>
+    <string name="nc_lan_received_files_header">Received files</string>
+    <string name="nc_lan_received_empty">No files received yet</string>
+    <string name="nc_lan_receive_cancelled">Transfer cancelled</string>
+    <string name="nc_lan_server_error_format">Could not start receiver: %1$s</string>
+    <plurals name="nc_lan_file_count_format">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
     <string name="nc_tv_select">Select</string>
     <string name="nc_tv_deselect">Deselect</string>
     <string name="nc_app_name" translatable="false">NC</string>

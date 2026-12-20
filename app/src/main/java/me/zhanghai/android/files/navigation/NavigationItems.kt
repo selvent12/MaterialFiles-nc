@@ -53,6 +53,8 @@ val navigationItems: List<NavigationItem?>
             }
             // nc: installed apps as files (apps://)
             add(me.zhanghai.android.files.nc.apps.AppsNavigationItem())
+            // nc: LocalSend v2 LAN-only receiver
+            add(me.zhanghai.android.files.nc.share.ReceiveNavigationItem())
             add(AddStorageItem())
             val standardDirectoryItems = standardDirectoryItems
             if (standardDirectoryItems.isNotEmpty()) {

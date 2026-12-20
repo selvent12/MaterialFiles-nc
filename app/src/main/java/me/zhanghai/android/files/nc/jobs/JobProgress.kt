@@ -41,9 +41,14 @@ data class JobState(
  *   ("Copy done: 5 items → Download").
  */
 object JobProgress {
-    enum class Kind { COPY, MOVE, DELETE }
+    enum class Kind { COPY, MOVE, DELETE, SEND, RECEIVE }
 
-    private class Description(val kind: Kind, val count: Int, val target: Path?)
+    private class Description(
+        val kind: Kind,
+        val count: Int,
+        val target: Path?,
+        val targetName: String? = null
+    )
 
     private val lock = Any()
     private val states = LinkedHashMap<Int, JobState>()
@@ -55,8 +60,14 @@ object JobProgress {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    fun <J : FileJob> describe(job: J, kind: Kind, count: Int, target: Path?): J {
-        synchronized(lock) { descriptions[job.id] = Description(kind, count, target) }
+    fun <J : FileJob> describe(
+        job: J,
+        kind: Kind,
+        count: Int,
+        target: Path?,
+        targetName: String? = null
+    ): J {
+        synchronized(lock) { descriptions[job.id] = Description(kind, count, target, targetName) }
         return job
     }
 
@@ -134,7 +145,7 @@ object JobProgress {
 
     private fun message(context: Context, description: Description, cancelled: Boolean): String {
         val count = description.count
-        val target = description.target?.let { path ->
+        val target = description.targetName ?: description.target?.let { path ->
             NavigationRootMapLiveData.value?.get(path)?.getName(context) ?: path.name
         }
         val res = when (description.kind) {
@@ -144,6 +155,10 @@ object JobProgress {
                 else R.plurals.nc_job_move_done_format
             Kind.DELETE -> if (cancelled) R.plurals.nc_job_delete_cancelled_format
                 else R.plurals.nc_job_delete_done_format
+            Kind.SEND -> if (cancelled) R.plurals.nc_job_send_cancelled_format
+                else R.plurals.nc_job_send_done_format
+            Kind.RECEIVE -> if (cancelled) R.plurals.nc_job_receive_cancelled_format
+                else R.plurals.nc_job_receive_done_format
         }
         return context.resources.getQuantityString(res, count, count, target ?: "")
     }

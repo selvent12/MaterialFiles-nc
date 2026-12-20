@@ -15,6 +15,8 @@
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- nc: UDP multicast discovery for LocalSend v2 LAN-only transfer -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE"
         tools:ignore="ForegroundServicesPolicy" />
@@ -281,6 +283,13 @@
             android:name="me.zhanghai.android.files.nc.about.NcAboutActivity"
             android:label="@string/about_title"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.MaterialFiles" />
+
+        <!-- nc: LocalSend v2 LAN-only receiver -->
+        <activity
+            android:name="me.zhanghai.android.files.nc.share.LocalSendReceiveActivity"
+            android:exported="false"
+            android:label="@string/nc_lan_receive_title"
             android:theme="@style/Theme.MaterialFiles" />
 
         <activity

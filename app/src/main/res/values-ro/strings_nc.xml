@@ -72,6 +72,73 @@
         <item quantity="few">Ștergere oprită (%1$d elemente)%2$s</item>
         <item quantity="other">Ștergere oprită (%1$d de elemente)%2$s</item>
     </plurals>
+    <plurals name="nc_job_send_done_format">
+        <item quantity="one">Trimis %1$d element → %2$s</item>
+        <item quantity="few">Trimise %1$d elemente → %2$s</item>
+        <item quantity="other">Trimise %1$d de elemente → %2$s</item>
+    </plurals>
+    <plurals name="nc_job_send_cancelled_format">
+        <item quantity="one">Trimitere oprită (%1$d element → %2$s)</item>
+        <item quantity="few">Trimitere oprită (%1$d elemente → %2$s)</item>
+        <item quantity="other">Trimitere oprită (%1$d de elemente → %2$s)</item>
+    </plurals>
+    <plurals name="nc_job_receive_done_format">
+        <item quantity="one">Primit %1$d element → %2$s</item>
+        <item quantity="few">Primite %1$d elemente → %2$s</item>
+        <item quantity="other">Primite %1$d de elemente → %2$s</item>
+    </plurals>
+    <plurals name="nc_job_receive_cancelled_format">
+        <item quantity="one">Primire oprită (%1$d element → %2$s)</item>
+        <item quantity="few">Primire oprită (%1$d elemente → %2$s)</item>
+        <item quantity="other">Primire oprită (%1$d de elemente → %2$s)</item>
+    </plurals>
+    <string name="nc_lan_send_action">Trimite prin rețea (LAN)</string>
+    <string name="nc_lan_send_title">Trimite prin rețea</string>
+    <string name="nc_lan_receive_title">Primește prin rețea</string>
+    <string name="nc_lan_searching">Se caută în rețeaua locală…</string>
+    <string name="nc_lan_waiting_acceptance">Se așteaptă acceptarea…</string>
+    <string name="nc_lan_preparing_files">Se pregătesc fișierele…</string>
+    <string name="nc_lan_no_files_to_send">Nu există fișiere de trimis</string>
+    <string name="nc_lan_enter_address">Introdu IP:port</string>
+    <string name="nc_lan_enter_address_hint">Adresă IP sau IP:port (ex. 192.168.1.10)</string>
+    <string name="nc_lan_connect">Conectare</string>
+    <string name="nc_lan_connecting">Se conectează…</string>
+    <string name="nc_lan_refresh">Reîmprospătează</string>
+    <string name="nc_lan_invalid_address">Adresă IP sau port invalid</string>
+    <string name="nc_lan_pin_required_title">Este necesar un PIN</string>
+    <string name="nc_lan_pin_hint">Introdu PIN-ul</string>
+    <string name="nc_lan_rejected">Transferul a fost refuzat de destinatar</string>
+    <string name="nc_lan_busy">Destinatarul este ocupat cu alt transfer</string>
+    <string name="nc_lan_no_files_accepted">Nu a fost acceptat niciun fișier</string>
+    <string name="nc_lan_error_format">Transfer eșuat: %1$s</string>
+    <string name="nc_lan_sending_title_format">Se trimite către %1$s</string>
+    <string name="nc_lan_sending_progress_format">%1$d/%2$d · %3$s (%4$s / %5$s)</string>
+    <string name="nc_lan_device_name_label">Nume dispozitiv</string>
+    <string name="nc_lan_edit_device_name_title">Nume dispozitiv</string>
+    <string name="nc_lan_address_label">Adresă locală</string>
+    <string name="nc_lan_address_unavailable">Fără adresă în rețeaua locală</string>
+    <string name="nc_lan_save_folder_label">Folder salvare</string>
+    <string name="nc_lan_change_folder">Schimbă folderul</string>
+    <string name="nc_lan_folder_read_only">Folderul ales este doar pentru citire</string>
+    <string name="nc_lan_auto_accept">Acceptă automat transferurile</string>
+    <string name="nc_lan_require_pin">Solicită PIN</string>
+    <string name="nc_lan_pin_display_format">PIN: %1$s</string>
+    <string name="nc_lan_status_ready">Pregătit să primească din rețeaua locală</string>
+    <string name="nc_lan_status_starting">Se pornește receptorul…</string>
+    <string name="nc_lan_incoming_title">Transfer primit</string>
+    <string name="nc_lan_incoming_message_format">%1$s (%2$s) dorește să trimită %3$s (%4$s).</string>
+    <string name="nc_lan_accept">Acceptă</string>
+    <string name="nc_lan_decline">Refuză</string>
+    <string name="nc_lan_receiving_title">Se primește…</string>
+    <string name="nc_lan_received_files_header">Fișiere primite</string>
+    <string name="nc_lan_received_empty">Niciun fișier primit încă</string>
+    <string name="nc_lan_receive_cancelled">Transfer anulat</string>
+    <string name="nc_lan_server_error_format">Nu s-a putut porni receptorul: %1$s</string>
+    <plurals name="nc_lan_file_count_format">
+        <item quantity="one">%1$d fișier</item>
+        <item quantity="few">%1$d fișiere</item>
+        <item quantity="other">%1$d de fișiere</item>
+    </plurals>
     <string name="nc_tv_select">Selectează</string>
     <string name="nc_tv_deselect">Deselectează</string>
     <string name="nc_about_fork_title">Fork din Material Files</string>

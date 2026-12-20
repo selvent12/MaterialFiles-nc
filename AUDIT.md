@@ -23,6 +23,7 @@ The audit looked for analytics, crash reporters that upload, Firebase, Google Pl
 - **FTP / FTPS / FTPES.** Used only when the user opens or adds an FTP location. Restricted to local-network addresses (`LocalNetwork.resolve`), with TLS SNI preserved and TOFU certificate pinning for self-signed LAN certificates (`nc/net/LanTrustStore.kt`). See `provider/ftp/client/Client.kt`.
 - **SFTP.** Used only when the user opens or adds an SFTP location. Restricted to local-network addresses (`LocalNetwork.resolve`), with TOFU SSH host-key pinning (`nc/net/LanTrustStore.kt`). See `provider/sftp/client/Client.kt`.
 - **LAN SMB server discovery.** Runs on the "Add storage → SMB (LAN)" screen and stays on the local network.
+- **LocalSend v2 LAN file transfer (`nc/share/`).** Runs only while the "Send over LAN" dialog or "Receive over LAN" screen is open, or while a user-initiated send job is running. Uses UDP multicast (`224.0.0.167:53317`) and HTTPS with ephemeral self-signed TLS certificates, strictly restricted to local-network addresses (`nc/net/LocalNetwork.kt`). See `docs/SPEC-localsend-lan.md`.
 
 ## Permissions and backup removed compared with upstream
 
@@ -34,3 +35,4 @@ The audit looked for analytics, crash reporters that upload, Firebase, Google Pl
 - `QUERY_ALL_PACKAGES` (same as upstream). Stage 1 ("Apps" as files) lists every installed app. The list stays on the device.
 - `POST_NOTIFICATIONS` (same as upstream). Shows the progress of copy, move and delete jobs while the app is in the background. Android asks the user once.
 - `REQUEST_DELETE_PACKAGES`. Used by the "Uninstall" button in the details of an app. Android still asks the user to confirm.
+- `CHANGE_WIFI_MULTICAST_STATE`. Used by LocalSend v2 LAN peer discovery (`nc/share/`) to receive UDP multicast announcements on the local network.

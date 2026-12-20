@@ -1020,6 +1020,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 shareFiles(viewModel.selectedFiles)
                 true
             }
+            R.id.nc_action_send_lan -> {
+                sendFilesOverLan(viewModel.selectedFiles)
+                true
+            }
             R.id.action_select_all -> {
                 selectAllFiles()
                 true
@@ -1112,6 +1116,12 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private fun shareFiles(files: FileItemSet) {
         shareFiles(files.map { it.path }, files.map { it.mimeType })
         viewModel.selectFiles(files, false)
+    }
+
+    private fun sendFilesOverLan(files: FileItemSet) {
+        me.zhanghai.android.files.nc.share.LocalSendSendDialogFragment.show(
+            makePathListForJob(files), this
+        )
     }
 
     private fun selectAllFiles() {
@@ -1463,6 +1473,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     override fun shareFile(file: FileItem) {
         shareFile(file.path, file.mimeType)
+    }
+
+    override fun sendFileOverLan(file: FileItem) {
+        me.zhanghai.android.files.nc.share.LocalSendSendDialogFragment.show(listOf(file.path), this)
     }
 
     private fun shareFile(path: Path, mimeType: MimeType) {
