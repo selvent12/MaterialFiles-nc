@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- nc fork: GitHub Downloads -->
+
+<resources>
+    <string name="nc_github_title">GitHub Downloads</string>
+    <string name="nc_github_settings">GitHub settings</string>
+    <string name="nc_github_add">Add repository</string>
+    <string name="nc_github_edit">Edit repository</string>
+    <string name="nc_github_empty">No repositories yet. Add one to download its releases, by hand or automatically.</string>
+    <string name="nc_github_more">More</string>
+    <string name="nc_github_uses_token">Private, or uses its own token</string>
+    <string name="nc_github_check">Check</string>
+    <string name="nc_github_check_all">Check all</string>
+    <string name="nc_github_download">Download</string>
+    <string name="nc_github_download_now">Download now</string>
+    <string name="nc_github_folder">Folder</string>
+    <string name="nc_github_open_folder">Open folder</string>
+    <string name="nc_github_install">Install</string>
+    <string name="nc_github_update">Update</string>
+    <string name="nc_github_status_not_installed">Downloaded, not installed</string>
+    <string name="nc_github_status_update_not_installed">Update downloaded, not installed</string>
+    <string name="nc_github_folder_missing">The folder does not exist yet; the first download creates it</string>
+    <string name="nc_github_delete_message">Stop following this repository? Its saved token is deleted; downloaded files are kept.</string>
+    <string name="nc_github_latest_format">Latest: %1$s</string>
+    <string name="nc_github_downloaded_version_format">Downloaded: %1$s</string>
+    <string name="nc_github_installed_format">Installed: %1$s</string>
+    <string name="nc_github_not_installed">no</string>
+    <string name="nc_github_version_none">–</string>
+    <string name="nc_github_last_checked_format">Last check: %1$s</string>
+    <string name="nc_github_never">never</string>
+    <string name="nc_github_status_new">Not checked yet</string>
+    <string name="nc_github_status_up_to_date">Up to date</string>
+    <string name="nc_github_status_update">New version available</string>
+    <string name="nc_github_status_paused">Checked only by hand</string>
+    <string name="nc_github_status_error_format">Error: %1$s</string>
+    <string name="nc_github_status_checking">Checking…</string>
+    <string name="nc_github_status_saving">Saving to the destination folder…</string>
+    <string name="nc_github_status_downloading_format">%1$s · %2$s / %3$s · %4$s/s</string>
+    <string name="nc_github_downloaded_format">Downloaded %1$s: %2$s</string>
+    <string name="nc_github_available_format">New version: %1$s</string>
+    <string name="nc_github_channel_progress">GitHub downloads in progress</string>
+    <string name="nc_github_channel_updates">New GitHub releases</string>
+    <string name="nc_github_channel_errors">GitHub download errors</string>
+
+    <string name="nc_github_export">Export list</string>
+    <string name="nc_github_exported">List exported, without tokens. After an import, enter them again.</string>
+    <string name="nc_github_import">Import list</string>
+    <string name="nc_github_import_message_format">These repositories will be added, with their folders:\n\n%1$s\n\nTokens are not part of the file; enter them again where needed.</string>
+
+    <string name="nc_github_url">GitHub address or owner/repository</string>
+    <string name="nc_github_private">Private repository</string>
+    <string name="nc_github_auth">Authentication</string>
+    <string-array name="nc_github_auth_entries">
+        <item>Global token, if set</item>
+        <item>Own token for this repository</item>
+        <item>None</item>
+    </string-array>
+    <string name="nc_github_token">Token for this repository</string>
+    <string name="nc_github_token_saved">A token is saved. Leave empty to keep it.</string>
+    <string name="nc_github_test">Test connection</string>
+    <string name="nc_github_access_public">Access OK: public repository</string>
+    <string name="nc_github_access_private">Access OK: private repository</string>
+    <string name="nc_github_test_result_format">%1$s\nRelease: %2$s\nFiles: %3$s\nRequests left: %4$s / %5$s</string>
+    <string name="nc_github_destination">Destination folder</string>
+    <string name="nc_github_change_folder">Change folder</string>
+    <string name="nc_github_mode">New releases</string>
+    <string-array name="nc_github_mode_entries">
+        <item>Download automatically</item>
+        <item>Only notify</item>
+        <item>Check only by hand</item>
+    </string-array>
+    <string name="nc_github_conflict">If the file exists</string>
+    <string-array name="nc_github_conflict_entries">
+        <item>Overwrite</item>
+        <item>Keep both</item>
+        <item>One subfolder per version</item>
+        <item>Skip if it is the same file</item>
+    </string-array>
+    <string name="nc_github_asset_filter">File name filter (regex, empty for any)</string>
+    <string name="nc_github_apk_only">APK files only</string>
+    <string name="nc_github_advanced">Advanced options (Obtainium)</string>
+    <string name="nc_github_invert_asset_filter">Exclude the files that match the filter</string>
+    <string name="nc_github_download_all">Download all matching files, not just the first</string>
+    <string name="nc_github_filter_abi">Among several APKs, choose the one for this device</string>
+    <string name="nc_github_prereleases">Include prereleases</string>
+    <string name="nc_github_drafts">Include drafts (needs a token with write access)</string>
+    <string name="nc_github_fallback">If the newest release has no matching file, use an older one</string>
+    <string name="nc_github_verify_latest">Prefer the release GitHub marks as latest</string>
+    <string name="nc_github_track_only">Without releases, follow the tags</string>
+    <string name="nc_github_zips">Include the source code (.zip)</string>
+    <string name="nc_github_tarballs">Include the source code (.tar.gz)</string>
+    <string name="nc_github_asset_date">Use the date of the newest file as release date</string>
+    <string name="nc_github_sort">Sort releases by</string>
+    <string-array name="nc_github_sort_entries">
+        <item>Version, else date</item>
+        <item>Version</item>
+        <item>Date</item>
+        <item>Name</item>
+        <item>GitHub\'s order</item>
+    </string-array>
+    <string name="nc_github_title_filter">Release title filter (regex)</string>
+    <string name="nc_github_invert_title_filter">Exclude the titles that match</string>
+    <string name="nc_github_notes_filter">Release notes filter (regex)</string>
+    <string name="nc_github_invert_notes_filter">Exclude the notes that match</string>
+
+    <string name="nc_github_global_token">Global GitHub token (optional)</string>
+    <string name="nc_github_token_help">Needed for private repositories; it also raises GitHub\'s limit from 60 to 5000 requests per hour. A fine-grained token with read-only access to Contents and Metadata is enough. It is stored encrypted and sent only to api.github.com.</string>
+    <string name="nc_github_test_token">Test token</string>
+    <string name="nc_github_remove_token">Delete token</string>
+    <string name="nc_github_test_token_result_format">Valid token of %1$s\nRequests left: %2$s / %3$s</string>
+    <string name="nc_github_interval">Automatic check</string>
+    <string name="nc_github_interval_manual">Only by hand</string>
+    <plurals name="nc_github_interval_format">
+        <item quantity="one">Every hour</item>
+        <item quantity="other">Every %1$d hours</item>
+    </plurals>
+    <string name="nc_github_unmetered">Only on Wi-Fi or another unmetered network</string>
+    <string name="nc_github_charging">Only while charging</string>
+    <string name="nc_github_battery">Not when the battery is low</string>
+    <string name="nc_github_upstream_format">Release selection based on Obtainium %1$s (synced %2$s)</string>
+
+    <string name="nc_github_error_network">No connection to GitHub</string>
+    <string name="nc_github_error_url">Not a GitHub repository address</string>
+    <string name="nc_github_error_missing_token">The token is missing or not valid. Enter it again.</string>
+    <string name="nc_github_error_bad_credentials">GitHub rejected the token: wrong, expired or revoked (401)</string>
+    <string name="nc_github_error_sso">The token must be authorized for the organization\'s SSO (403)</string>
+    <string name="nc_github_error_forbidden_format">GitHub refused access (403). %1$s</string>
+    <string name="nc_github_error_not_found">Repository not found, or the token has no access to it (404)</string>
+    <string name="nc_github_error_rate_limit_format">GitHub\'s request limit is reached; it resets on %1$s</string>
+    <string name="nc_github_error_http_format">GitHub answered with error %1$d</string>
+    <string name="nc_github_error_no_releases">No release has a file that matches the options</string>
+    <string name="nc_github_error_regex_format">Not a valid regex: %1$s</string>
+    <string name="nc_github_error_file_name">The release has a file with an unsafe name; it was not downloaded</string>
+    <string name="nc_github_error_integrity">The downloaded file is damaged and was deleted</string>
+    <string name="nc_github_error_host_format">Refused: %1$s is not a GitHub server</string>
+</resources>

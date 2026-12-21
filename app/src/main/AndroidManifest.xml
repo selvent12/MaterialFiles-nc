@@ -20,6 +20,8 @@
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE"
         tools:ignore="ForegroundServicesPolicy" />
+    <!-- nc: downloads of GitHub Downloads -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission
@@ -291,6 +293,35 @@
             android:exported="false"
             android:label="@string/nc_lan_receive_title"
             android:theme="@style/Theme.MaterialFiles" />
+
+        <!-- nc: GitHub Downloads, opened from the drawer -->
+        <activity
+            android:name="me.zhanghai.android.files.nc.githubsync.ui.GitHubReposActivity"
+            android:exported="false"
+            android:label="@string/nc_github_title"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MaterialFiles" />
+
+        <activity
+            android:name="me.zhanghai.android.files.nc.githubsync.ui.GitHubEditActivity"
+            android:exported="false"
+            android:label="@string/nc_github_edit"
+            android:theme="@style/Theme.MaterialFiles" />
+
+        <activity
+            android:name="me.zhanghai.android.files.nc.githubsync.ui.GitHubSettingsActivity"
+            android:exported="false"
+            android:label="@string/nc_github_settings"
+            android:theme="@style/Theme.MaterialFiles" />
+
+        <receiver
+            android:name="me.zhanghai.android.files.nc.githubsync.sync.GitHubActionReceiver"
+            android:exported="false" />
+
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <activity
             android:name="me.zhanghai.android.files.fileaction.ArchivePasswordDialogActivity"

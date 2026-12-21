@@ -55,6 +55,8 @@ val navigationItems: List<NavigationItem?>
             add(me.zhanghai.android.files.nc.apps.AppsNavigationItem())
             // nc: LocalSend v2 LAN-only receiver
             add(me.zhanghai.android.files.nc.share.ReceiveNavigationItem())
+            // nc: releases of GitHub repositories, the only feature that uses the internet
+            add(me.zhanghai.android.files.nc.githubsync.ui.GitHubNavigationItem())
             add(AddStorageItem())
             val standardDirectoryItems = standardDirectoryItems
             if (standardDirectoryItems.isNotEmpty()) {

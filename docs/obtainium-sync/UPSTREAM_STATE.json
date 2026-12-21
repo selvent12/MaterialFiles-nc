@@ -1,0 +1,28 @@
+{
+  "upstreamRepo": "https://github.com/ImranR98/Obtainium",
+  "license": "GPL-3.0",
+  "syncedCommitSha": "9f0bb2c82a4d91361f5c2f709a3f730cd9d39629",
+  "syncedTag": "v1.7.6",
+  "syncedDate": "2026-12-21",
+  "trackedUpstreamFiles": [
+    "lib/app_sources/github.dart",
+    "lib/providers/source_provider.dart",
+    "lib/services/version_service.dart",
+    "lib/services/apk_filter_service.dart",
+    "lib/utils/string_compare.dart",
+    "lib/utils/string_utils.dart"
+  ],
+  "intentionalDivergences": [
+    "Supports arbitrary release assets by default (not restricted to .apk only); apkFilterRegEx, invertAPKFilter and autoApkFilterByArch are named assetFilterRegEx, invertAssetFilter and filterApkByDeviceAbi",
+    "Writes downloads through MaterialFiles java.nio.file.Path abstraction",
+    "Uses per-repo PAT override in addition to global PAT",
+    "Uses GitHub API asset URL + Accept: application/octet-stream with cross-host Authorization header stripping on 302 redirects",
+    "Sends 'Authorization: Bearer' instead of 'Token'",
+    "Default sortMethodChoice is smartname-datefallback (the form of Obtainium defaults to date)",
+    "The retry without token (#3211) happens for any 401/403 that is not a rate limit, and never for a repository marked as private",
+    "A 404 of /releases/latest is ignored with verifyLatestTag, instead of failing",
+    "includeZips and includeTarballs add the source archives (zipball_url, tarball_url) as files to download",
+    "Only connects to GitHub hosts over HTTPS: no GHReqPrefix proxy and no GitHub Enterprise",
+    "Not ported: search, app ID inference, rename and archived checks, minimum update age, version extraction, release title or date as version"
+  ]
+}

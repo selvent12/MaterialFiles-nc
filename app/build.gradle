@@ -125,6 +125,11 @@ dependencies {
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
     implementation 'com.google.android.material:material:1.14.0'
 
+    // nc: scheduled checks of nc.githubsync (GitHub Downloads)
+    // 2.12 requires API 24.
+    //noinspection NewerVersionAvailable,GradleDependency
+    implementation 'androidx.work:work-runtime-ktx:2.11.2'
+
     implementation 'com.caverock:androidsvg-aar:1.4'
     implementation 'com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0'
     implementation 'com.drakeet.drawer:drawer:1.0.3'
@@ -187,4 +192,10 @@ dependencies {
     // Also a dependency of jCIFS-NG.
     implementation 'org.slf4j:slf4j-android:1.7.36'
 
+}
+
+// nc: unit tests of nc.githubsync; the org.json of android.jar is only a stub
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20261213'
 }
