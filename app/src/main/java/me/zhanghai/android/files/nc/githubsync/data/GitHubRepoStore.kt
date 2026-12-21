@@ -31,6 +31,8 @@ data class RepoState(
     val downloadedFileUris: List<String> = emptyList(),
     /** Of the APK downloaded last, if any. */
     val packageName: String? = null,
+    /** Whether the last release has more APKs than the chosen; null before a check. */
+    val hasOtherApks: Boolean? = null,
     /** Only kept once the release it stands for has been downloaded or announced. */
     val etag: String? = null,
     val lastError: String? = null
@@ -59,7 +61,7 @@ class GitHubRepoStore(private val file: File) {
             val state = if (old.config.url == config.url) {
                 old.state.copy(
                     etag = null, lastCheckedAt = 0, lastError = null, availableVersion = null,
-                    availableIdentity = null
+                    availableIdentity = null, hasOtherApks = null
                 )
             } else {
                 RepoState()
@@ -137,6 +139,7 @@ class GitHubRepoStore(private val file: File) {
         .put("downloadedIdentity", state.downloadedIdentity)
         .put("downloadedFileUris", JSONArray(state.downloadedFileUris))
         .put("packageName", state.packageName)
+        .put("hasOtherApks", state.hasOtherApks)
         .put("etag", state.etag)
         .put("lastError", state.lastError)
 
@@ -150,6 +153,8 @@ class GitHubRepoStore(private val file: File) {
             downloadedIdentity = json.stringOrNull("downloadedIdentity"),
             downloadedFileUris = (0 until uris.length()).map { uris.getString(it) },
             packageName = json.stringOrNull("packageName"),
+            hasOtherApks =
+                if (json.isNull("hasOtherApks")) null else json.optBoolean("hasOtherApks"),
             etag = json.stringOrNull("etag"),
             lastError = json.stringOrNull("lastError")
         )

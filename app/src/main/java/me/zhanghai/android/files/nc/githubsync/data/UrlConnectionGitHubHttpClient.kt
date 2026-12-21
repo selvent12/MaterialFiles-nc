@@ -22,7 +22,11 @@ class UrlConnectionGitHubHttpClient(
     private val hostPolicy: GitHubHostPolicy = GitHubHostPolicy()
 ) : GitHubHttpClient {
     @Throws(IOException::class)
-    override fun get(url: String, headers: Map<String, String>): GitHubHttpResponse {
+    override fun get(
+        url: String,
+        headers: Map<String, String>,
+        onConnect: (abort: () -> Unit) -> Unit
+    ): GitHubHttpResponse {
         var currentUrl = URL(url)
         var currentHeaders = headers
         for (redirects in 0..MAX_REDIRECTS) {
@@ -30,7 +34,7 @@ class UrlConnectionGitHubHttpClient(
                 throw GitHubException.HostNotAllowed(currentUrl.host)
             }
             if (!hostPolicy.mayReceiveToken(currentUrl)) {
-                currentHeaders = currentHeaders - GitHubAuthHeaders.AUTHORIZATION
+                currentHeaders = withoutAuthorization(currentHeaders)
             }
             val connection = currentUrl.openConnection() as HttpURLConnection
             var isReturned = false
@@ -45,12 +49,13 @@ class UrlConnectionGitHubHttpClient(
                 currentHeaders.forEach { (name, value) ->
                     connection.setRequestProperty(name, value)
                 }
+                onConnect(connection::disconnect)
                 val statusCode = connection.responseCode
                 val location = connection.getHeaderField("Location")
                 if (statusCode in REDIRECT_STATUS_CODES && location != null) {
                     val nextUrl = URL(currentUrl, location)
                     if (!nextUrl.host.equals(currentUrl.host, true)) {
-                        currentHeaders = currentHeaders - GitHubAuthHeaders.AUTHORIZATION -
+                        currentHeaders = withoutAuthorization(currentHeaders) -
                             GitHubAuthHeaders.API_VERSION + (GitHubAuthHeaders.ACCEPT to "*/*")
                     }
                     currentUrl = nextUrl
@@ -73,6 +78,9 @@ class UrlConnectionGitHubHttpClient(
         }
         throw IOException("Too many redirects")
     }
+
+    private fun withoutAuthorization(headers: Map<String, String>): Map<String, String> =
+        headers.filterKeys { !it.equals(GitHubAuthHeaders.AUTHORIZATION, true) }
 
     companion object {
         private const val MAX_REDIRECTS = 5

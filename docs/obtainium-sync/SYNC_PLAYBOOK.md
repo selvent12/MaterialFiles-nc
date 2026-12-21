@@ -12,7 +12,7 @@
 | `github.dart`: `additionalSourceAppSpecificSettingFormItems` | `engine/GitHubSourceOptions.kt` |
 | `github.dart`: `_sortGitHubReleases()`, `_positionLatestRelease()`, `_getReleaseDateFromRelease()` | `engine/ReleaseSorter.kt` |
 | `lib/services/version_service.dart`: `_generateStandardVersionPatterns()`, `findStandardFormatsForVersion()`; `lib/utils/string_compare.dart` | `engine/VersionComparator.kt` |
-| `lib/services/apk_filter_service.dart`: `filterApks()`, `filterApksByArch()`; `lib/utils/string_utils.dart`: `passesRegExFilter()` | `engine/AssetFilter.kt` |
+| `lib/services/apk_filter_service.dart`: `filterApks()`, `filterApksByArch()`, `preferredApkIndexForArchFilter()`; `lib/utils/string_utils.dart`: `passesRegExFilter()` | `engine/AssetFilter.kt` |
 | `lib/providers/apps_provider.dart`: check and download | `sync/GitHubSyncManager.kt` (same role, own code) |
 
 Each ported function has a comment `Upstream Obtainium parity: <file> -> <function>()`.

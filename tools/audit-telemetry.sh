@@ -15,7 +15,8 @@ report() { # $1 = title, stdin = matches
 
 TRACKERS='firebase|crashlytics|google-services|com\.google\.gms|play-services|com\.google\.android\.gms|analytics|sentry|bugsnag|acra|appcenter|flurry|amplitude|mixpanel|onesignal|admob|appsflyer|adjust\.sdk|instabug|newrelic|datadog|hockeyapp|countly|matomo|yandex\.metrica'
 # The empty Firebase hook and the manifest line that REMOVES Firebase's init provider are expected (kept to merge upstream easily).
-ALLOWED='initializeFirebase|Firebase removed|firebaseinitprovider|FirebaseInitProvider'
+# "sEntry(" is part of names such as isSplitsEntry(), not Sentry.
+ALLOWED='sEntry\(|initializeFirebase|Firebase removed|firebaseinitprovider|FirebaseInitProvider'
 
 report "Tracker / analytics / crash-reporter references" < <(
     grep -rnI -i -E "$TRACKERS" app/src app/build.gradle build.gradle settings.gradle gradle.properties 2>/dev/null \

@@ -22,6 +22,7 @@
     "The retry without token (#3211) happens for any 401/403 that is not a rate limit, and never for a repository marked as private",
     "A 404 of /releases/latest is ignored with verifyLatestTag, instead of failing",
     "includeZips and includeTarballs add the source archives (zipball_url, tarball_url) as files to download",
+    "The x86 ABI does not match file names with x86_64, which a 32-bit device cannot install",
     "Only connects to GitHub hosts over HTTPS: no GHReqPrefix proxy and no GitHub Enterprise",
     "Not ported: search, app ID inference, rename and archived checks, minimum update age, version extraction, release title or date as version"
   ]

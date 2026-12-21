@@ -7,6 +7,7 @@ package me.zhanghai.android.files.nc.githubsync.ui
 import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
+import androidx.annotation.WorkerThread
 import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -59,8 +60,12 @@ class GitHubSettingsActivity : AppActivity() {
         binding.testButton.setOnClickListener { test() }
         binding.removeTokenButton.setOnClickListener {
             binding.tokenEdit.setText("")
-            setToken(null)
-            updateToken()
+            binding.removeTokenButton.isEnabled = false
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) { setToken(null) }
+                binding.removeTokenButton.isEnabled = true
+                updateToken()
+            }
         }
         binding.cancelButton.setOnClickListener { finish() }
         binding.saveButton.setOnClickListener { save() }
@@ -84,6 +89,7 @@ class GitHubSettingsActivity : AppActivity() {
         binding.removeTokenButton.isVisible = hasToken
     }
 
+    @WorkerThread
     private fun setToken(token: String?) {
         if (token == null) {
             GitHubSync.secrets.remove(SecretStore.GLOBAL_TOKEN)
@@ -130,21 +136,34 @@ class GitHubSettingsActivity : AppActivity() {
                 binding.tokenLayout.error = getString(R.string.nc_github_error_bad_credentials)
                 return
             }
-            try {
-                setToken(token)
-            } catch (e: Exception) {
-                e.printStackTrace()
-                showToast(GitHubMessages.describe(this, e), Toast.LENGTH_LONG)
-                return
+        }
+        val hours = GitHubPreferences.INTERVALS_HOURS[intervalField.selectedIndex]
+        val isUnmetered = binding.unmeteredSwitch.isChecked
+        val isCharging = binding.chargingSwitch.isChecked
+        val isBatteryNotLow = binding.batterySwitch.isChecked
+        binding.saveButton.isEnabled = false
+        lifecycleScope.launch {
+            val error = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (token.isNotEmpty()) setToken(token)
+                    GitHubSync.preferences.apply {
+                        intervalHours = hours
+                        requiresUnmetered = isUnmetered
+                        requiresCharging = isCharging
+                        requiresBatteryNotLow = isBatteryNotLow
+                    }
+                    GitHubSyncScheduler.reschedule(applicationContext)
+                }.exceptionOrNull()
+            }
+            if (error != null) {
+                error.printStackTrace()
+                showToast(
+                    GitHubMessages.describe(this@GitHubSettingsActivity, error), Toast.LENGTH_LONG
+                )
+                binding.saveButton.isEnabled = true
+            } else {
+                finish()
             }
         }
-        GitHubSync.preferences.apply {
-            intervalHours = GitHubPreferences.INTERVALS_HOURS[intervalField.selectedIndex]
-            requiresUnmetered = binding.unmeteredSwitch.isChecked
-            requiresCharging = binding.chargingSwitch.isChecked
-            requiresBatteryNotLow = binding.batterySwitch.isChecked
-        }
-        GitHubSyncScheduler.reschedule(applicationContext)
-        finish()
     }
 }

@@ -17,9 +17,15 @@ interface GitHubHttpClient {
     /**
      * Sends a GET and follows redirects. `Authorization` only ever reaches the host of [url],
      * never the target of a redirect to another host.
+     *
+     * @param onConnect gets, for each connection, what aborts it from another thread
      */
     @Throws(IOException::class)
-    fun get(url: String, headers: Map<String, String>): GitHubHttpResponse
+    fun get(
+        url: String,
+        headers: Map<String, String>,
+        onConnect: (abort: () -> Unit) -> Unit = {}
+    ): GitHubHttpResponse
 }
 
 class GitHubHttpResponse(

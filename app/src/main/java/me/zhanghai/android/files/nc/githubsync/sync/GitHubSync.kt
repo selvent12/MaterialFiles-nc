@@ -37,7 +37,7 @@ object GitHubSync {
     val manager: GitHubSyncManager by lazy {
         GitHubSyncManager(
             store, secrets, preferences, source,
-            AssetDownloader(source, File(application.cacheDir, "nc_github")),
+            AssetDownloader(File(application.cacheDir, "nc_github")),
             PathTargetDirectory::open, { GitHubMessages.describe(application, it) },
             { InstalledApps.readPackageName(application, it) }
         )

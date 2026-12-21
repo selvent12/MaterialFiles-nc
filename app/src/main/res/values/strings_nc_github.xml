@@ -13,6 +13,9 @@
     <string name="nc_github_check">Check</string>
     <string name="nc_github_check_all">Check all</string>
     <string name="nc_github_download">Download</string>
+    <string name="nc_github_other_apks">APKs for other architectures…</string>
+    <string name="nc_github_other_apks_title">APKs for other architectures</string>
+    <string name="nc_github_other_apks_none">The last release has no other APK</string>
     <string name="nc_github_download_now">Download now</string>
     <string name="nc_github_folder">Folder</string>
     <string name="nc_github_open_folder">Open folder</string>
@@ -46,6 +49,7 @@
     <string name="nc_github_export">Export list</string>
     <string name="nc_github_exported">List exported, without tokens. After an import, enter them again.</string>
     <string name="nc_github_import">Import list</string>
+    <string name="nc_github_import_nothing_new">Nothing to import: the list already has all of them</string>
     <string name="nc_github_import_message_format">These repositories will be added, with their folders:\n\n%1$s\n\nTokens are not part of the file; enter them again where needed.</string>
 
     <string name="nc_github_url">GitHub address or owner/repository</string>

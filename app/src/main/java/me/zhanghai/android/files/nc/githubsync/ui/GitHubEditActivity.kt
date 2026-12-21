@@ -292,8 +292,13 @@ class GitHubEditActivity : AppActivity() {
                         else R.string.nc_github_access_public
                     )
                     try {
-                        val found = source.getLatestRelease(config, effectiveToken)
-                            as ReleaseCheck.Found
+                        val found = when (
+                            val check = source.getLatestRelease(config, effectiveToken)
+                        ) {
+                            is ReleaseCheck.Found -> check
+                            // Only an answer to an ETag, and none was sent.
+                            is ReleaseCheck.NotModified -> throw GitHubException.Http(304)
+                        }
                         getString(
                             R.string.nc_github_test_result_format, access,
                             found.candidate.version,

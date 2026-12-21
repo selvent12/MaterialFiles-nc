@@ -18,7 +18,6 @@ import java.security.MessageDigest
  * then copied to its destination, see [TargetDirectory].
  */
 class AssetDownloader(
-    private val source: GitHubReleaseSource,
     private val directory: File,
     private val nowMillis: () -> Long = System::currentTimeMillis
 ) {
@@ -36,6 +35,7 @@ class AssetDownloader(
      */
     @Throws(IOException::class)
     fun download(
+        source: GitHubReleaseSource,
         config: GitHubRepoConfig,
         asset: GitHubAsset,
         token: String?,
@@ -49,13 +49,14 @@ class AssetDownloader(
         val expectedSize = asset.size
         if (expectedSize != null && file.length() > expectedSize) file.delete()
         if (expectedSize == null || file.length() < expectedSize || !file.exists()) {
-            transfer(config, asset, token, file, checkCancelled, onProgress)
+            transfer(source, config, asset, token, file, checkCancelled, onProgress)
         }
         verify(asset, file, checkCancelled)
         return file
     }
 
     private fun transfer(
+        source: GitHubReleaseSource,
         config: GitHubRepoConfig,
         asset: GitHubAsset,
         token: String?,

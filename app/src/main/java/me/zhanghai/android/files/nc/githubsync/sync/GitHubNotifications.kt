@@ -32,6 +32,7 @@ import java.net.URI
 object GitHubNotifications {
     private const val TAG_UPDATE = "nc_github_update:"
     private const val TAG_ERROR = "nc_github_error:"
+    private const val TAG_RATE_LIMIT = "nc_github_rate_limit"
 
     private val progressTemplate = NotificationTemplate(
         NotificationChannelTemplate(
@@ -136,7 +137,8 @@ object GitHubNotifications {
         }
         val apk = paths.singleOrNull()?.takeIf { it.fileName.toString().endsWith(".apk", true) }
         // Before Android 7 the installer cannot read from NC.
-        if (apk != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        if (result.isForThisDevice && apk != null &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             // Android asks before it installs.
             builder.addAction(
                 0, context.getString(R.string.nc_github_install),
@@ -170,10 +172,22 @@ object GitHubNotifications {
     }
 
     fun notifyError(context: Context, entry: RepoEntry, error: String) {
+        notifyError(context, TAG_ERROR + entry.config.id, entry.config.fullName, error)
+    }
+
+    fun notifyRateLimit(context: Context, error: String) {
+        notifyError(context, TAG_RATE_LIMIT, context.getString(R.string.nc_github_title), error)
+    }
+
+    fun cancelRateLimit() {
+        notificationManager.cancel(TAG_RATE_LIMIT, 1)
+    }
+
+    private fun notifyError(context: Context, tag: String, title: String, error: String) {
         notify(
-            TAG_ERROR + entry.config.id,
+            tag,
             createBuilder(context, errorTemplate)
-                .setContentTitle(entry.config.fullName)
+                .setContentTitle(title)
                 .setContentText(error)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(error))
                 .setContentIntent(createReposIntent(context))

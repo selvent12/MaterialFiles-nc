@@ -115,7 +115,9 @@ internal fun JSONObject.stringOrNull(key: String): String? =
 data class ReleaseCandidate(
     val releaseId: Long,
     val version: String,
-    val assets: List<GitHubAsset>
+    val assets: List<GitHubAsset>,
+    /** The other APKs of the release, whatever the filters: for devices with another ABI. */
+    val otherApks: List<GitHubAsset> = emptyList()
 ) {
     /** Changes whenever there is something new to download. */
     val identity: String
@@ -149,7 +151,11 @@ sealed class SyncResult {
         /** Not seen by an earlier check. */
         val isNew: Boolean
     ) : SyncResult()
-    data class Downloaded(val version: String, val fileUris: List<String>) : SyncResult()
+    data class Downloaded(
+        val version: String,
+        val fileUris: List<String>,
+        val isForThisDevice: Boolean = true
+    ) : SyncResult()
     data class RateLimited(val resetAtEpochSeconds: Long) : SyncResult()
     data class Failed(val error: Exception) : SyncResult()
     object Cancelled : SyncResult()

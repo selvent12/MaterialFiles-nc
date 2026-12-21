@@ -20,6 +20,7 @@ import me.zhanghai.android.files.nc.githubsync.data.GitHubRepoStore
 import me.zhanghai.android.files.nc.githubsync.data.RateLimitStorage
 import me.zhanghai.android.files.nc.githubsync.data.SecretStore
 import me.zhanghai.android.files.nc.githubsync.data.TargetDirectory
+import me.zhanghai.android.files.nc.githubsync.engine.GitHubAsset
 import me.zhanghai.android.files.nc.githubsync.engine.GitHubAuthMode
 import me.zhanghai.android.files.nc.githubsync.engine.GitHubException
 import me.zhanghai.android.files.nc.githubsync.engine.GitHubReleaseSource
@@ -29,8 +30,10 @@ import me.zhanghai.android.files.nc.githubsync.engine.ReleaseCandidate
 import me.zhanghai.android.files.nc.githubsync.engine.ReleaseCheck
 import me.zhanghai.android.files.nc.githubsync.engine.SyncResult
 import java.io.File
+import java.io.IOException
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.thread
 
 data class DownloadProgress(
     val status: Status,
@@ -80,6 +83,9 @@ class GitHubSyncManager(
         Collections.newSetFromMap(ConcurrentHashMap())
     private val repoMutexes = ConcurrentHashMap<String, Mutex>()
 
+    /** What aborts the connection in use for a repository. */
+    private val aborts = ConcurrentHashMap<String, () -> Unit>()
+
     /** One download at a time. */
     private val downloadMutex = Mutex()
 
@@ -87,6 +93,17 @@ class GitHubSyncManager(
     fun cancel(repoId: String) {
         if (repoId in _progress.value) {
             cancelledIds += repoId
+            // Else a stalled connection would delay it until the timeout. Not on this thread, as
+            // closing a TLS connection may use the network.
+            aborts[repoId]?.let { abort ->
+                thread(name = "GitHubSyncManager.cancel") {
+                    try {
+                        abort()
+                    } catch (e: RuntimeException) {
+                        e.printStackTrace()
+                    }
+                }
+            }
         }
     }
 
@@ -109,12 +126,35 @@ class GitHubSyncManager(
         return token
     }
 
-    suspend fun sync(repoId: String, action: SyncAction): SyncResult =
-        withContext(Dispatchers.IO) {
-            repoMutexes.getOrPut(repoId) { Mutex() }.withLock { syncLocked(repoId, action) }
+    /** The current release, for the user to choose among its [ReleaseCandidate.otherApks]. */
+    @Throws(IOException::class)
+    fun getCandidate(config: GitHubRepoConfig): ReleaseCandidate =
+        when (val check = source.getLatestRelease(config, getToken(config))) {
+            is ReleaseCheck.Found -> check.candidate
+            // Only an answer to an ETag, and none was sent.
+            is ReleaseCheck.NotModified -> throw GitHubException.Http(304)
         }
 
-    private suspend fun syncLocked(repoId: String, action: SyncAction): SyncResult {
+    /**
+     * @param otherApks names among [ReleaseCandidate.otherApks] to download, instead of what is
+     * meant for this device; what is known about the latter does not change
+     */
+    suspend fun sync(
+        repoId: String,
+        action: SyncAction,
+        otherApks: Set<String> = emptySet()
+    ): SyncResult =
+        withContext(Dispatchers.IO) {
+            repoMutexes.getOrPut(repoId) { Mutex() }.withLock {
+                syncLocked(repoId, action, otherApks)
+            }
+        }
+
+    private suspend fun syncLocked(
+        repoId: String,
+        action: SyncAction,
+        otherApks: Set<String>
+    ): SyncResult {
         val config = store.get(repoId)?.config ?: return SyncResult.Cancelled
         cancelledIds -= repoId
         setProgress(repoId, DownloadProgress(DownloadProgress.Status.CHECKING))
@@ -123,8 +163,13 @@ class GitHubSyncManager(
             context.ensureActive()
             if (repoId in cancelledIds) throw UserCancelledException()
         }
+        val source = source.withConnectionListener { abort ->
+            aborts[repoId] = abort
+            // After the line above, so that a cancel() at the same time is not missed.
+            checkCancelled()
+        }
         return try {
-            val result = checkAndDownload(config, action, checkCancelled)
+            val result = checkAndDownload(source, config, action, otherApks, checkCancelled)
             store.updateState(repoId) { it.copy(lastError = null) }
             result
         } catch (e: CancellationException) {
@@ -136,17 +181,24 @@ class GitHubSyncManager(
             store.updateState(repoId) { it.copy(lastError = describeError(e)) }
             SyncResult.RateLimited(e.resetAtEpochSeconds)
         } catch (e: Exception) {
+            if (repoId in cancelledIds) {
+                // The connection was aborted.
+                return SyncResult.Cancelled
+            }
             store.updateState(repoId) { it.copy(lastError = describeError(e)) }
             SyncResult.Failed(e)
         } finally {
+            aborts -= repoId
             cancelledIds -= repoId
             _progress.update { it - repoId }
         }
     }
 
     private suspend fun checkAndDownload(
+        source: GitHubReleaseSource,
         config: GitHubRepoConfig,
         action: SyncAction,
+        otherApks: Set<String>,
         checkCancelled: () -> Unit
     ): SyncResult {
         val repoId = config.id
@@ -172,8 +224,16 @@ class GitHubSyncManager(
         store.updateState(repoId) {
             it.copy(
                 lastCheckedAt = nowMillis(), availableVersion = candidate.version,
-                availableIdentity = identity
+                availableIdentity = identity, hasOtherApks = candidate.otherApks.isNotEmpty()
             )
+        }
+        if (otherApks.isNotEmpty()) {
+            val assets = candidate.otherApks.filter { it.name in otherApks }
+            if (assets.isEmpty()) throw GitHubException.NoReleases()
+            val uris = downloadMutex.withLock {
+                download(source, config, candidate.version, assets, token, false, checkCancelled)
+            }
+            return SyncResult.Downloaded(candidate.version, uris, false)
         }
         if (action == SyncAction.SYNC) {
             if (identity == oldState.downloadedIdentity) {
@@ -189,7 +249,11 @@ class GitHubSyncManager(
         } else if (candidate.assets.isEmpty()) {
             throw GitHubException.NoReleases()
         }
-        val uris = downloadMutex.withLock { download(config, candidate, token, checkCancelled) }
+        val uris = downloadMutex.withLock {
+            download(
+                source, config, candidate.version, candidate.assets, token, true, checkCancelled
+            )
+        }
         store.updateState(repoId) {
             it.copy(
                 downloadedVersion = candidate.version, downloadedIdentity = identity,
@@ -200,17 +264,20 @@ class GitHubSyncManager(
     }
 
     private fun download(
+        source: GitHubReleaseSource,
         config: GitHubRepoConfig,
-        candidate: ReleaseCandidate,
+        version: String,
+        assets: List<GitHubAsset>,
         token: String?,
+        isForThisDevice: Boolean,
         checkCancelled: () -> Unit
     ): List<String> {
         downloader.deleteStaleFiles()
         val directory = openDirectory(config.destinationUri)
-        return candidate.assets.map { asset ->
+        return assets.map { asset ->
             checkCancelled()
             val target = ConflictResolver.resolve(
-                directory, asset, candidate.version, config.conflictPolicy, checkCancelled
+                directory, asset, version, config.conflictPolicy, checkCancelled
             )
             if (target !is ConflictResolver.Target.Write) {
                 return@map target.directory.uriOf(target.name)
@@ -219,7 +286,9 @@ class GitHubSyncManager(
             var startBytes = 0L
             var lastMillis = 0L
             val file = try {
-                downloader.download(config, asset, token, checkCancelled) { bytes, total ->
+                downloader.download(
+                    source, config, asset, token, checkCancelled
+                ) { bytes, total ->
                     val now = nowMillis()
                     if (startMillis == 0L) {
                         startMillis = now
@@ -237,8 +306,8 @@ class GitHubSyncManager(
                         )
                     }
                 }
-            } catch (e: UserCancelledException) {
-                downloader.partFile(config, asset).delete()
+            } catch (e: Exception) {
+                if (config.id in cancelledIds) downloader.partFile(config, asset).delete()
                 throw e
             }
             setProgress(
@@ -250,7 +319,7 @@ class GitHubSyncManager(
                 file.delete()
                 throw e
             }
-            if (target.name.endsWith(".apk", true)) {
+            if (isForThisDevice && target.name.endsWith(".apk", true)) {
                 readPackageName(file)?.let { packageName ->
                     store.updateState(config.id) { it.copy(packageName = packageName) }
                 }

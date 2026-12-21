@@ -13,6 +13,9 @@
     <string name="nc_github_check">Verifică</string>
     <string name="nc_github_check_all">Verifică tot</string>
     <string name="nc_github_download">Descarcă</string>
+    <string name="nc_github_other_apks">APK pentru alte arhitecturi…</string>
+    <string name="nc_github_other_apks_title">APK pentru alte arhitecturi</string>
+    <string name="nc_github_other_apks_none">Ultima versiune nu are alt APK</string>
     <string name="nc_github_download_now">Descarcă acum</string>
     <string name="nc_github_folder">Folder</string>
     <string name="nc_github_open_folder">Deschide folderul</string>
@@ -46,6 +49,7 @@
     <string name="nc_github_export">Exportă lista</string>
     <string name="nc_github_exported">Lista a fost exportată, fără tokenuri. După import, introdu-le din nou.</string>
     <string name="nc_github_import">Importă lista</string>
+    <string name="nc_github_import_nothing_new">Nimic de importat: toate sunt deja în listă</string>
     <string name="nc_github_import_message_format">Se adaugă aceste repository-uri, cu folderele lor:\n\n%1$s\n\nTokenurile nu sunt în fișier; introdu-le din nou unde e nevoie.</string>
 
     <string name="nc_github_url">Adresa GitHub sau proprietar/repository</string>

@@ -5,8 +5,10 @@
 package me.zhanghai.android.files.nc.githubsync
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import me.zhanghai.android.files.nc.githubsync.data.AssetDownloader
 import me.zhanghai.android.files.nc.githubsync.data.GitHubConfigJson
 import me.zhanghai.android.files.nc.githubsync.data.GitHubHostPolicy
@@ -66,7 +68,7 @@ class SyncTest {
             UrlConnectionGitHubHttpClient("Test", TestHostPolicy), listOf("arm64-v8a"), server.api
         )
         manager = GitHubSyncManager(
-            store, secrets, storage, source, AssetDownloader(source, cache),
+            store, secrets, storage, source, AssetDownloader(cache),
             { FileTargetDirectory(target) }, { it.toString() },
             { if (it.length() == content.size.toLong()) "com.example" else null }
         )
@@ -139,6 +141,44 @@ class SyncTest {
         val count = server.requests.size
         assertTrue(sync() is SyncResult.UpToDate)
         assertEquals(count + 1, server.requests.size)
+    }
+
+    @Test
+    fun downloadsOtherApksWithoutChangingState() {
+        start { server, request ->
+            if (request.path.contains("releases?")) {
+                Response(
+                    200, Fixtures.list(
+                        Fixtures.release(
+                            1, "v1", Fixtures.asset(7, "app-arm64.apk", server, content, digest),
+                            Fixtures.asset(8, "app-x86_64.apk", server, content, digest),
+                            Fixtures.asset(9, "app-armv7.apk", server, content, digest)
+                        )
+                    )
+                )
+            } else {
+                Response(200, content)
+            }
+        }
+        addRepo()
+        fun syncOther(name: String) =
+            runBlocking { manager.sync("id", SyncAction.DOWNLOAD, setOf(name)) }
+        // Before the one for this device: still not downloaded for it.
+        val result = syncOther("app-x86_64.apk") as SyncResult.Downloaded
+        assertFalse(result.isForThisDevice)
+        assertDownloaded(File(target, "app-x86_64.apk"))
+        assertEquals(listOf("app-x86_64.apk"), target.list()!!.toList())
+        assertTrue(state.hasUpdate)
+        assertNull(state.packageName)
+        assertEquals(true, state.hasOtherApks)
+
+        assertTrue(sync() is SyncResult.Downloaded)
+        assertDownloaded(File(target, "app-arm64.apk"))
+        val oldState = state
+        syncOther("app-armv7.apk")
+        assertDownloaded(File(target, "app-armv7.apk"))
+        assertEquals(oldState.copy(lastCheckedAt = state.lastCheckedAt), state)
+        assertTrue((syncOther("gone.apk") as SyncResult.Failed).error is GitHubException.NoReleases)
     }
 
     @Test
@@ -370,6 +410,30 @@ class SyncTest {
         assertTrue(sync() is SyncResult.Downloaded)
     }
 
+    /**
+     * Without waiting for the timeout of 30 seconds. Only the request: once the body is being read,
+     * the disconnect() of the JDK waits for the read, unlike that of Android.
+     */
+    @Test
+    fun cancelAbortsStalledRequest() {
+        val release = CountDownLatch(1)
+        start { _, _ ->
+            release.await(20, TimeUnit.SECONDS)
+            Response(500)
+        }
+        addRepo()
+        runBlocking {
+            val result = async { manager.sync("id", SyncAction.SYNC) }
+            manager.progress.first { it["id"]?.status == DownloadProgress.Status.CHECKING }
+            delay(500)
+            manager.cancel("id")
+            assertEquals(SyncResult.Cancelled, withTimeout(5000) { result.await() })
+        }
+        assertTrue(cache.listFiles().orEmpty().isEmpty())
+        assertNull(state.lastError)
+        release.countDown()
+    }
+
     @Test
     fun appliesConflictPolicies() {
         start { server, request -> gitHub(server, request, false) }
@@ -413,7 +477,8 @@ class SyncTest {
         }
         for (url in listOf(
             "http://api.github.com/", "https://evil.com/", "https://api.github.com.evil.com/",
-            "https://evilgithubusercontent.com/", "https://api.github.com@evil.com/",
+            "https://evilgithubusercontent.com/", "https://.githubusercontent.com/",
+            "https://api.github.com@evil.com/",
             "https://user@api.github.com/", "https://api.github.com:8443/", "https://192.168.1.1/"
         )) {
             assertFalse(url, policy.isAllowed(URL(url)))
@@ -422,6 +487,14 @@ class SyncTest {
         assertThrows(GitHubException.HostNotAllowed::class.java) {
             UrlConnectionGitHubHttpClient("Test").get("https://example.com/", emptyMap())
         }
+    }
+
+    @Test
+    fun removesAuthorizationInAnyCase() {
+        val server = start { _, _ -> Response(200) }
+        val client = UrlConnectionGitHubHttpClient("Test", TestHostPolicy)
+        client.get(server.cdn, mapOf("authorization" to "Bearer $TOKEN")).close()
+        assertNull(server.requests.single().header("Authorization"))
     }
 
     @Test

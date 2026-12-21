@@ -75,9 +75,21 @@ object GitHubSyncScheduler {
     /** Asked for by the user: starts at once, and without a network fails with a clear message. */
     fun runNow(context: Context, repoId: String, action: SyncAction) {
         WorkManager.getInstance(context).enqueueUniqueWork(
-            WORK_REPO_PREFIX + repoId, ExistingWorkPolicy.KEEP,
+            // By action, else a download asked for during a check would be dropped. The manager
+            // does one after the other.
+            WORK_REPO_PREFIX + repoId + "_" + action.name, ExistingWorkPolicy.KEEP,
             OneTimeWorkRequestBuilder<GitHubSyncWorker>()
                 .setInputData(GitHubSyncWorker.createManualData(repoId, action))
+                .build()
+        )
+    }
+
+    /** Another choice of APKs waits for the one before. */
+    fun downloadOtherApks(context: Context, repoId: String, names: List<String>) {
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            WORK_REPO_PREFIX + repoId + "_other_apks", ExistingWorkPolicy.APPEND_OR_REPLACE,
+            OneTimeWorkRequestBuilder<GitHubSyncWorker>()
+                .setInputData(GitHubSyncWorker.createOtherApksData(repoId, names))
                 .build()
         )
     }

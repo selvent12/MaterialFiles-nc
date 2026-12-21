@@ -33,7 +33,11 @@ class EngineTest {
         abis: List<String> = listOf("arm64-v8a", "armeabi-v7a")
     ): ReleaseCandidate {
         val client = object : GitHubHttpClient {
-            override fun get(url: String, headers: Map<String, String>): GitHubHttpResponse {
+            override fun get(
+                url: String,
+                headers: Map<String, String>,
+                onConnect: (abort: () -> Unit) -> Unit
+            ): GitHubHttpResponse {
                 val body = when {
                     url.endsWith("/releases/latest") -> latest
                     url.contains("/releases?") -> releases
@@ -184,6 +188,66 @@ class EngineTest {
         assertEquals(
             listOf("app-x86_64.apk"),
             names(candidate(options.copy(filterApkByDeviceAbi = false), releases))
+        )
+    }
+
+    @Test
+    fun prefersApkForDeviceToUniversal() {
+        fun name(abis: List<String>, vararg names: String) = names(
+            candidate(
+                GitHubSourceOptions(),
+                Fixtures.list(
+                    Fixtures.release(
+                        1, "v1",
+                        *names.mapIndexed { index, it -> Fixtures.asset(index + 1L, it) }
+                            .toTypedArray()
+                    )
+                ),
+                abis = abis
+            )
+        ).single()
+        val arm64 = listOf("arm64-v8a", "armeabi-v7a")
+        assertEquals(
+            "app-arm64-v8a.apk", name(arm64, "app-universal.apk", "app-arm64-v8a.apk")
+        )
+        assertEquals(
+            "app-arm64-v8a.apk",
+            name(arm64, "CHECKSUMS.txt", "app-universal.apk", "app-arm64-v8a.apk")
+        )
+        assertEquals(
+            "app-arm64.apk", name(arm64, "sums.txt", "app-arm64.apk", "app-arm64-debug.apk")
+        )
+        assertEquals(
+            "app-universal.apk", name(listOf("riscv64"), "sums.txt", "app-universal.apk", "b.apk")
+        )
+        // A release that is not about APKs for several ABIs keeps its first file.
+        assertEquals("a.zip", name(arm64, "a.zip", "app.apk"))
+        for (x64 in listOf("app-x86_64.apk", "app-x86-64.apk", "app-x64.apk")) {
+            assertEquals("app-x86.apk", name(listOf("x86"), x64, "app-x86.apk"))
+            assertEquals("app-x86.apk", name(listOf("x86"), "app-x86.apk", x64))
+            assertEquals(x64, name(listOf("x86_64", "x86"), "app-x86.apk", x64))
+        }
+    }
+
+    @Test
+    fun listsOtherApks() {
+        val releases = Fixtures.list(
+            Fixtures.release(
+                1, "v1", Fixtures.asset(1, "app-arm64.apk"), Fixtures.asset(2, "app-x86_64.apk"),
+                Fixtures.asset(3, "sums.txt"), Fixtures.asset(4, "app-armv7.apk")
+            )
+        )
+        // The filter is about this device.
+        for (filter in listOf(null, "arm64")) {
+            val candidate = candidate(GitHubSourceOptions(assetFilterRegEx = filter), releases)
+            assertEquals(listOf("app-arm64.apk"), names(candidate))
+            assertEquals(
+                listOf("app-x86_64.apk", "app-armv7.apk"), candidate.otherApks.map { it.name }
+            )
+        }
+        assertTrue(
+            candidate(GitHubSourceOptions(), Fixtures.list(Fixtures.release(1, "v1", apk)))
+                .otherApks.isEmpty()
         )
     }
 

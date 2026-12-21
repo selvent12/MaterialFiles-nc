@@ -34,6 +34,7 @@ class PathTargetDirectory(private val path: Path) : TargetDirectory {
         checkCancelled: () -> Unit
     ): Boolean {
         val file = path.resolve(name)
+        if (file.isDirectory()) return false
         if (asset.size == null || file.size() != asset.size) return false
         val expected = asset.sha256 ?: return true
         val digest = AssetDownloader.sha256()

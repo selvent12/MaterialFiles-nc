@@ -38,11 +38,13 @@ class GitHubSyncWorker(context: Context, parameters: WorkerParameters) :
                 .filter { !isAutomatic || it.config.syncMode != GitHubSyncMode.DISABLED }
                 .map { it.config.id }
         }
+        val otherApks = inputData.getStringArray(KEY_OTHER_APKS).orEmpty().toSet()
         var resetAt: Long? = null
+        var newRateLimitError: String? = null
         var hasNetworkError = false
         for (id in repoIds) {
             val oldError = GitHubSync.store.get(id)?.state?.lastError
-            val result = syncWithNotification(id, action)
+            val result = syncWithNotification(id, action, otherApks)
             val entry = GitHubSync.store.get(id) ?: continue
             when (result) {
                 is SyncResult.Downloaded ->
@@ -63,8 +65,18 @@ class GitHubSyncWorker(context: Context, parameters: WorkerParameters) :
             if (error == null) {
                 GitHubNotifications.cancelError(id)
             } else if (error != oldError && (isAutomatic || action == SyncAction.DOWNLOAD)) {
-                GitHubNotifications.notifyError(applicationContext, entry, error)
+                if (result is SyncResult.RateLimited) {
+                    newRateLimitError = error
+                } else {
+                    GitHubNotifications.notifyError(applicationContext, entry, error)
+                }
             }
+        }
+        // Once for all the repositories, which share the limit.
+        if (newRateLimitError != null) {
+            GitHubNotifications.notifyRateLimit(applicationContext, newRateLimitError)
+        } else if (resetAt == null) {
+            GitHubNotifications.cancelRateLimit()
         }
         if (isAutomatic) {
             resetAt?.let { GitHubSyncScheduler.scheduleAfterRateLimit(applicationContext, it) }
@@ -76,7 +88,11 @@ class GitHubSyncWorker(context: Context, parameters: WorkerParameters) :
     }
 
     @SuppressLint("MissingPermission")
-    private suspend fun syncWithNotification(repoId: String, action: SyncAction): SyncResult =
+    private suspend fun syncWithNotification(
+        repoId: String,
+        action: SyncAction,
+        otherApks: Set<String>
+    ): SyncResult =
         coroutineScope {
             val notificationJob = launch {
                 var isForeground = false
@@ -104,7 +120,7 @@ class GitHubSyncWorker(context: Context, parameters: WorkerParameters) :
                 }
             }
             try {
-                GitHubSync.manager.sync(repoId, action)
+                GitHubSync.manager.sync(repoId, action, otherApks)
             } finally {
                 notificationJob.cancel()
                 notificationManager.cancel(notificationId)
@@ -124,6 +140,7 @@ class GitHubSyncWorker(context: Context, parameters: WorkerParameters) :
         private const val KEY_AUTOMATIC = "automatic"
         private const val KEY_REPO_ID = "repo_id"
         private const val KEY_ACTION = "action"
+        private const val KEY_OTHER_APKS = "other_apks"
         private const val NOTIFICATION_ID_BASE = 0x47480000
         private const val MAX_RETRIES = 3
 
@@ -131,5 +148,11 @@ class GitHubSyncWorker(context: Context, parameters: WorkerParameters) :
 
         fun createManualData(repoId: String?, action: SyncAction): Data =
             workDataOf(KEY_REPO_ID to repoId, KEY_ACTION to action.name)
+
+        fun createOtherApksData(repoId: String, names: List<String>): Data =
+            workDataOf(
+                KEY_REPO_ID to repoId, KEY_ACTION to SyncAction.DOWNLOAD.name,
+                KEY_OTHER_APKS to names.toTypedArray()
+            )
     }
 }

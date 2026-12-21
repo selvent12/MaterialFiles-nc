@@ -15,7 +15,8 @@ open class GitHubHostPolicy {
         val host = url.host.lowercase()
         return url.protocol.equals("https", true) && url.userInfo == null &&
             (url.port == -1 || url.port == 443) &&
-            (host in HOSTS || host.endsWith(CONTENT_HOST_SUFFIX))
+            (host in HOSTS || (host.endsWith(CONTENT_HOST_SUFFIX) &&
+                host.length > CONTENT_HOST_SUFFIX.length))
     }
 
     /** The only host a token is ever sent to. */

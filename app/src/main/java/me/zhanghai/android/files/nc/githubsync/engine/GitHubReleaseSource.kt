@@ -19,6 +19,18 @@ class GitHubReleaseSource(
     private val apiHost: String = GitHubUrlNormalizer.API_HOST,
     private val nowEpochSeconds: () -> Long = { System.currentTimeMillis() / 1000 }
 ) {
+    /** The same source, which tells [listener] how to abort each of its connections. */
+    fun withConnectionListener(listener: (abort: () -> Unit) -> Unit): GitHubReleaseSource =
+        GitHubReleaseSource(
+            object : GitHubHttpClient {
+                override fun get(
+                    url: String,
+                    headers: Map<String, String>,
+                    onConnect: (abort: () -> Unit) -> Unit
+                ): GitHubHttpResponse = httpClient.get(url, headers, listener)
+            }, deviceAbis, apiHost, nowEpochSeconds
+        )
+
     /**
      * Upstream Obtainium parity: lib/app_sources/github.dart -> getLatestAPKDetails() and
      * fetchReleaseDetailsWithTagFallback().
@@ -119,8 +131,10 @@ class GitHubReleaseSource(
                 options.invertAssetFilter
             )
             if (assets.isEmpty() && !options.trackOnly) continue
+            val selectedAssets = AssetFilter.selectAssets(assets, options, deviceAbis)
             return ReleaseCandidate(
-                release.id, version, AssetFilter.selectAssets(assets, options, deviceAbis)
+                release.id, version, selectedAssets,
+                release.assets.filter { AssetFilter.isApk(it) && it !in selectedAssets }
             )
         }
         return null

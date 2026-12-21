@@ -9,12 +9,14 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
+import android.text.format.Formatter
 import android.view.Menu
 import android.view.MenuItem
 import android.view.ViewGroup
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -43,7 +45,9 @@ import me.zhanghai.android.files.nc.githubsync.data.GitHubConfigJson
 import me.zhanghai.android.files.nc.githubsync.data.RepoEntry
 import me.zhanghai.android.files.nc.githubsync.data.SecretStore
 import me.zhanghai.android.files.nc.githubsync.engine.GitHubAuthMode
+import me.zhanghai.android.files.nc.githubsync.engine.GitHubRepoConfig
 import me.zhanghai.android.files.nc.githubsync.engine.GitHubSyncMode
+import me.zhanghai.android.files.nc.githubsync.engine.ReleaseCandidate
 import me.zhanghai.android.files.nc.githubsync.sync.AppStatus
 import me.zhanghai.android.files.nc.githubsync.sync.DownloadProgress
 import me.zhanghai.android.files.nc.githubsync.sync.GitHubMessages
@@ -186,6 +190,10 @@ class GitHubReposActivity : AppActivity() {
                 )
                 return@launch
             }
+            if (configs.isEmpty()) {
+                showToast(R.string.nc_github_import_nothing_new, Toast.LENGTH_LONG)
+                return@launch
+            }
             MaterialAlertDialogBuilder(this@GitHubReposActivity)
                 .setTitle(R.string.nc_github_import)
                 .setMessage(
@@ -229,6 +237,59 @@ class GitHubReposActivity : AppActivity() {
                 showToast(R.string.nc_github_folder_missing)
             }
         }
+    }
+
+    /** Offers the APKs of the last release that are not for this device. */
+    private fun chooseOtherApks(config: GitHubRepoConfig) {
+        val loadingDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.nc_github_other_apks_title)
+            .setMessage(R.string.nc_github_status_checking)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        val job = lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { GitHubSync.manager.getCandidate(config) }
+            }
+            loadingDialog.setOnDismissListener(null)
+            loadingDialog.dismiss()
+            result.onSuccess { showOtherApks(config, it) }.onFailure {
+                showToast(
+                    GitHubMessages.describe(this@GitHubReposActivity, it), Toast.LENGTH_LONG
+                )
+            }
+        }
+        loadingDialog.setOnDismissListener { job.cancel() }
+        loadingDialog.show()
+    }
+
+    private fun showOtherApks(config: GitHubRepoConfig, candidate: ReleaseCandidate) {
+        val apks = candidate.otherApks
+        if (apks.isEmpty()) {
+            showToast(R.string.nc_github_other_apks_none, Toast.LENGTH_LONG)
+            return
+        }
+        val isChecked = BooleanArray(apks.size)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.nc_github_other_apks_title) + " · " + candidate.version)
+            .setMultiChoiceItems(
+                apks.map { apk ->
+                    apk.name + apk.size?.let { "\n" + Formatter.formatShortFileSize(this, it) }
+                        .orEmpty()
+                }.toTypedArray(), isChecked
+            ) { dialog, index, checked ->
+                isChecked[index] = checked
+                (dialog as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).isEnabled =
+                    isChecked.any { it }
+            }
+            .setPositiveButton(R.string.nc_github_download) { _, _ ->
+                GitHubSyncScheduler.downloadOtherApks(
+                    applicationContext, config.id,
+                    apks.filterIndexed { index, _ -> isChecked[index] }.map { it.name }
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
     }
 
     private fun confirmDelete(entry: RepoEntry) {
@@ -370,6 +431,12 @@ class GitHubReposActivity : AppActivity() {
                     if (binding.installButton.isVisible) {
                         menu.add(R.string.nc_github_download).setOnMenuItemClickListener {
                             download()
+                            true
+                        }
+                    }
+                    if (state.hasOtherApks != false && progress == null) {
+                        menu.add(R.string.nc_github_other_apks).setOnMenuItemClickListener {
+                            chooseOtherApks(config)
                             true
                         }
                     }
