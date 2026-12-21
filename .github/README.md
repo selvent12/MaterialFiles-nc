@@ -48,6 +48,11 @@ I wanted that feeling back on the devices I use now: a phone in my pocket and a 
 - SMB, FTP (with FTPS) and SFTP connect **only to servers on the local network** (private, link-local and loopback addresses). A public address is refused with a plain message.
 - Plain error messages for the usual SMB problems, such as a wrong password, a missing share or a server that does not answer.
 
+**GitHub Downloads** (in the drawer)
+- Follow GitHub repositories, public or private (with a token), and download the files of their releases, by hand or on a schedule, to any folder NC can open.
+- Filters by file name, title or notes, prereleases, the right APK for the device; the selection logic comes from [Obtainium](https://github.com/ImranR98/Obtainium). Files are checked against GitHub's SHA-256. The list shows the newest, downloaded and installed version, with a button to install or update; Android asks before it installs. The menu of a repository also offers the APKs for other architectures.
+- It is the only feature that uses the internet, it connects only to GitHub, and it does nothing until you add a repository.
+
 **Privacy**
 - No telemetry: Firebase and Crashlytics are removed, and `tools/audit-telemetry.sh` checks each build for them.
 - Removed: WebDAV and the built-in FTP server.

@@ -15,7 +15,8 @@ report() { # $1 = title, stdin = matches
 
 TRACKERS='firebase|crashlytics|google-services|com\.google\.gms|play-services|com\.google\.android\.gms|analytics|sentry|bugsnag|acra|appcenter|flurry|amplitude|mixpanel|onesignal|admob|appsflyer|adjust\.sdk|instabug|newrelic|datadog|hockeyapp|countly|matomo|yandex\.metrica'
 # The empty Firebase hook and the manifest line that REMOVES Firebase's init provider are expected (kept to merge upstream easily).
-ALLOWED='initializeFirebase|Firebase removed|firebaseinitprovider|FirebaseInitProvider'
+# "sEntry(" is part of names such as isSplitsEntry(), not Sentry.
+ALLOWED='sEntry\(|initializeFirebase|Firebase removed|firebaseinitprovider|FirebaseInitProvider'
 
 report "Tracker / analytics / crash-reporter references" < <(
     grep -rnI -i -E "$TRACKERS" app/src app/build.gradle build.gradle settings.gradle gradle.properties 2>/dev/null \
@@ -30,13 +31,13 @@ fi
 # NONFREE blocks are the upstream Play-store build: none may be left in our tree.
 report "NONFREE blocks (upstream Play build)" < <(grep -rnI '#ifdef NONFREE' app/src app/build.gradle build.gradle 2>/dev/null)
 
-# Code that opens network connections by itself (SMB, FTP, SFTP, and LocalSend v2 LAN-only transfer in nc/share/ are expected and left out).
+# Code that opens network connections by itself (SMB, FTP, SFTP, LocalSend v2 LAN-only transfer in nc/share/, and GitHub Downloads in nc/githubsync/ are expected and left out).
 report "Own HTTP connections (check what they contact)" < <(
     grep -rnI -E 'HttpURLConnection|openConnection\(|OkHttpClient|okHttpClient|\.newCall\(|URL\("http|Retrofit|Volley' app/src/main/java 2>/dev/null \
-        | grep -v -E '/provider/(smb|ftp|sftp)/|/jcifs/|/nc/share/')
+        | grep -v -E '/provider/(smb|ftp|sftp)/|/jcifs/|/nc/share/|/nc/githubsync/')
 
 # Update checks against a server.
-report "Update checks" < <(grep -rnI -i -E 'checkForUpdate|update[_-]?check|api\.github\.com|/releases/latest' app/src/main 2>/dev/null)
+report "Update checks" < <(grep -rnI -i -E 'checkForUpdate|update[_-]?check|api\.github\.com|/releases/latest' app/src/main 2>/dev/null | grep -v -E '/nc/githubsync/|strings_nc_github')
 
 if [ "${1:-}" = "--deps" ]; then
     section "Resolved release dependencies (Gradle)"

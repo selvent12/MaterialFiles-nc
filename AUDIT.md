@@ -24,6 +24,7 @@ The audit looked for analytics, crash reporters that upload, Firebase, Google Pl
 - **SFTP.** Used only when the user opens or adds an SFTP location. Restricted to local-network addresses (`LocalNetwork.resolve`), with TOFU SSH host-key pinning (`nc/net/LanTrustStore.kt`). See `provider/sftp/client/Client.kt`.
 - **LAN SMB server discovery.** Runs on the "Add storage → SMB (LAN)" screen and stays on the local network.
 - **LocalSend v2 LAN file transfer (`nc/share/`).** Runs only while the "Send over LAN" dialog or "Receive over LAN" screen is open, or while a user-initiated send job is running. Uses UDP multicast (`224.0.0.167:53317`) and HTTPS with ephemeral self-signed TLS certificates, strictly restricted to local-network addresses (`nc/net/LocalNetwork.kt`). See `docs/SPEC-localsend-lan.md`.
+- **GitHub Downloads (`nc/githubsync/`): the only feature that uses the internet.** Connects over HTTPS only to `api.github.com`, `github.com`, `codeload.github.com` and `*.githubusercontent.com`; any other host, redirects included, is refused (`data/GitHubHostPolicy.kt`). Nothing is contacted until the user adds a repository. After that: when the user asks, and on the schedule set in its settings (every 24 hours on an unmetered network by default). A token is stored encrypted with a key of Android Keystore and sent only to `api.github.com`. Everything else in NC stays limited to the local network.
 
 ## Permissions and backup removed compared with upstream
 
@@ -36,3 +37,5 @@ The audit looked for analytics, crash reporters that upload, Firebase, Google Pl
 - `POST_NOTIFICATIONS` (same as upstream). Shows the progress of copy, move and delete jobs while the app is in the background. Android asks the user once.
 - `REQUEST_DELETE_PACKAGES`. Used by the "Uninstall" button in the details of an app. Android still asks the user to confirm.
 - `CHANGE_WIFI_MULTICAST_STATE`. Used by LocalSend v2 LAN peer discovery (`nc/share/`) to receive UDP multicast announcements on the local network.
+- `FOREGROUND_SERVICE_DATA_SYNC`. Used while GitHub Downloads (`nc/githubsync/`) downloads a file in the background.
+- `RECEIVE_BOOT_COMPLETED`. Added by AndroidX WorkManager, so that the scheduled checks of GitHub Downloads continue after a restart.

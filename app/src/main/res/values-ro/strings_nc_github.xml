@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- nc fork: GitHub Downloads -->
+
+<resources>
+    <string name="nc_github_title">Descărcări GitHub</string>
+    <string name="nc_github_settings">Setări GitHub</string>
+    <string name="nc_github_add">Adaugă repository</string>
+    <string name="nc_github_edit">Editează repository</string>
+    <string name="nc_github_empty">Niciun repository încă. Adaugă unul ca să-i descarci versiunile, manual sau automat.</string>
+    <string name="nc_github_more">Mai multe</string>
+    <string name="nc_github_uses_token">Privat sau cu token propriu</string>
+    <string name="nc_github_check">Verifică</string>
+    <string name="nc_github_check_all">Verifică tot</string>
+    <string name="nc_github_download">Descarcă</string>
+    <string name="nc_github_other_apks">APK pentru alte arhitecturi…</string>
+    <string name="nc_github_other_apks_title">APK pentru alte arhitecturi</string>
+    <string name="nc_github_other_apks_none">Ultima versiune nu are alt APK</string>
+    <string name="nc_github_download_now">Descarcă acum</string>
+    <string name="nc_github_folder">Folder</string>
+    <string name="nc_github_open_folder">Deschide folderul</string>
+    <string name="nc_github_install">Instalează</string>
+    <string name="nc_github_update">Actualizează</string>
+    <string name="nc_github_status_not_installed">Descărcat, neinstalat</string>
+    <string name="nc_github_status_update_not_installed">Actualizare descărcată, neinstalată</string>
+    <string name="nc_github_folder_missing">Folderul nu există încă; îl creează prima descărcare</string>
+    <string name="nc_github_delete_message">Nu mai urmărești acest repository? Tokenul salvat se șterge; fișierele descărcate rămân.</string>
+    <string name="nc_github_latest_format">Ultima versiune: %1$s</string>
+    <string name="nc_github_downloaded_version_format">Descărcat: %1$s</string>
+    <string name="nc_github_installed_format">Instalat: %1$s</string>
+    <string name="nc_github_not_installed">nu</string>
+    <string name="nc_github_version_none">–</string>
+    <string name="nc_github_last_checked_format">Ultima verificare: %1$s</string>
+    <string name="nc_github_never">niciodată</string>
+    <string name="nc_github_status_new">Neverificat încă</string>
+    <string name="nc_github_status_up_to_date">La zi</string>
+    <string name="nc_github_status_update">Versiune nouă disponibilă</string>
+    <string name="nc_github_status_paused">Se verifică doar manual</string>
+    <string name="nc_github_status_error_format">Eroare: %1$s</string>
+    <string name="nc_github_status_checking">Se verifică…</string>
+    <string name="nc_github_status_saving">Se salvează în folderul destinație…</string>
+    <string name="nc_github_status_downloading_format">%1$s · %2$s / %3$s · %4$s/s</string>
+    <string name="nc_github_downloaded_format">Descărcat %1$s: %2$s</string>
+    <string name="nc_github_available_format">Versiune nouă: %1$s</string>
+    <string name="nc_github_channel_progress">Descărcări GitHub în curs</string>
+    <string name="nc_github_channel_updates">Versiuni noi pe GitHub</string>
+    <string name="nc_github_channel_errors">Erori la descărcările GitHub</string>
+
+    <string name="nc_github_export">Exportă lista</string>
+    <string name="nc_github_exported">Lista a fost exportată, fără tokenuri. După import, introdu-le din nou.</string>
+    <string name="nc_github_import">Importă lista</string>
+    <string name="nc_github_import_nothing_new">Nimic de importat: toate sunt deja în listă</string>
+    <string name="nc_github_import_message_format">Se adaugă aceste repository-uri, cu folderele lor:\n\n%1$s\n\nTokenurile nu sunt în fișier; introdu-le din nou unde e nevoie.</string>
+
+    <string name="nc_github_url">Adresa GitHub sau proprietar/repository</string>
+    <string name="nc_github_private">Repository privat</string>
+    <string name="nc_github_auth">Autentificare</string>
+    <string-array name="nc_github_auth_entries">
+        <item>Tokenul global, dacă există</item>
+        <item>Token propriu pentru acest repository</item>
+        <item>Fără autentificare</item>
+    </string-array>
+    <string name="nc_github_token">Token pentru acest repository</string>
+    <string name="nc_github_token_saved">Există un token salvat. Lasă gol ca să-l păstrezi.</string>
+    <string name="nc_github_test">Testează conexiunea</string>
+    <string name="nc_github_access_public">Acces valid: repository public</string>
+    <string name="nc_github_access_private">Acces valid: repository privat</string>
+    <string name="nc_github_test_result_format">%1$s\nVersiune: %2$s\nFișiere: %3$s\nCereri rămase: %4$s / %5$s</string>
+    <string name="nc_github_destination">Folder destinație</string>
+    <string name="nc_github_change_folder">Schimbă folderul</string>
+    <string name="nc_github_mode">Versiuni noi</string>
+    <string-array name="nc_github_mode_entries">
+        <item>Descarcă automat</item>
+        <item>Doar notificare</item>
+        <item>Verifică doar manual</item>
+    </string-array>
+    <string name="nc_github_conflict">Dacă fișierul există</string>
+    <string-array name="nc_github_conflict_entries">
+        <item>Suprascrie</item>
+        <item>Păstrează ambele</item>
+        <item>Câte un subfolder pentru fiecare versiune</item>
+        <item>Sare dacă este același fișier</item>
+    </string-array>
+    <string name="nc_github_asset_filter">Filtru nume fișier (regex, gol = orice)</string>
+    <string name="nc_github_apk_only">Doar fișiere APK</string>
+    <string name="nc_github_advanced">Opțiuni avansate (Obtainium)</string>
+    <string name="nc_github_invert_asset_filter">Exclude fișierele care se potrivesc filtrului</string>
+    <string name="nc_github_download_all">Descarcă toate fișierele potrivite, nu doar primul</string>
+    <string name="nc_github_filter_abi">Dintre mai multe APK-uri, alege-l pe cel pentru acest dispozitiv</string>
+    <string name="nc_github_prereleases">Include versiunile preliminare</string>
+    <string name="nc_github_drafts">Include ciornele (cere un token cu drept de scriere)</string>
+    <string name="nc_github_fallback">Dacă ultima versiune nu are un fișier potrivit, folosește una mai veche</string>
+    <string name="nc_github_verify_latest">Preferă versiunea marcată de GitHub ca ultima</string>
+    <string name="nc_github_track_only">Fără versiuni publicate, urmărește etichetele (tags)</string>
+    <string name="nc_github_zips">Include codul sursă (.zip)</string>
+    <string name="nc_github_tarballs">Include codul sursă (.tar.gz)</string>
+    <string name="nc_github_asset_date">Folosește data celui mai nou fișier ca dată a versiunii</string>
+    <string name="nc_github_sort">Sortează versiunile după</string>
+    <string-array name="nc_github_sort_entries">
+        <item>Versiune, altfel dată</item>
+        <item>Versiune</item>
+        <item>Dată</item>
+        <item>Nume</item>
+        <item>Ordinea GitHub</item>
+    </string-array>
+    <string name="nc_github_title_filter">Filtru titlu versiune (regex)</string>
+    <string name="nc_github_invert_title_filter">Exclude titlurile care se potrivesc</string>
+    <string name="nc_github_notes_filter">Filtru note versiune (regex)</string>
+    <string name="nc_github_invert_notes_filter">Exclude notele care se potrivesc</string>
+
+    <string name="nc_github_global_token">Token GitHub global (opțional)</string>
+    <string name="nc_github_token_help">Necesar pentru repository-uri private; crește și limita GitHub de la 60 la 5000 de cereri pe oră. Ajunge un token fine-grained cu acces doar de citire la Contents și Metadata. Se păstrează criptat și se trimite numai la api.github.com.</string>
+    <string name="nc_github_test_token">Testează tokenul</string>
+    <string name="nc_github_remove_token">Șterge tokenul</string>
+    <string name="nc_github_test_token_result_format">Token valid, al lui %1$s\nCereri rămase: %2$s / %3$s</string>
+    <string name="nc_github_interval">Verificare automată</string>
+    <string name="nc_github_interval_manual">Doar manual</string>
+    <plurals name="nc_github_interval_format">
+        <item quantity="one">La fiecare oră</item>
+        <item quantity="few">La fiecare %1$d ore</item>
+        <item quantity="other">La fiecare %1$d de ore</item>
+    </plurals>
+    <string name="nc_github_unmetered">Doar pe Wi-Fi sau altă rețea nelimitată</string>
+    <string name="nc_github_charging">Doar la încărcare</string>
+    <string name="nc_github_battery">Nu când bateria e descărcată</string>
+    <string name="nc_github_upstream_format">Alegerea versiunilor se bazează pe Obtainium %1$s (sincronizat %2$s)</string>
+
+    <string name="nc_github_error_network">Nu există conexiune la GitHub</string>
+    <string name="nc_github_error_url">Nu este adresa unui repository GitHub</string>
+    <string name="nc_github_error_missing_token">Tokenul lipsește sau nu este valid. Introdu-l din nou.</string>
+    <string name="nc_github_error_bad_credentials">GitHub a respins tokenul: greșit, expirat sau revocat (401)</string>
+    <string name="nc_github_error_sso">Tokenul trebuie autorizat pentru SSO-ul organizației (403)</string>
+    <string name="nc_github_error_forbidden_format">GitHub a refuzat accesul (403). %1$s</string>
+    <string name="nc_github_error_not_found">Repository inexistent sau tokenul nu are acces la el (404)</string>
+    <string name="nc_github_error_rate_limit_format">S-a atins limita de cereri GitHub; se resetează la %1$s</string>
+    <string name="nc_github_error_http_format">GitHub a răspuns cu eroarea %1$d</string>
+    <string name="nc_github_error_no_releases">Nicio versiune nu are un fișier potrivit opțiunilor</string>
+    <string name="nc_github_error_regex_format">Regex invalid: %1$s</string>
+    <string name="nc_github_error_file_name">Versiunea are un fișier cu nume nesigur; nu a fost descărcat</string>
+    <string name="nc_github_error_integrity">Fișierul descărcat este deteriorat și a fost șters</string>
+    <string name="nc_github_error_host_format">Refuzat: %1$s nu este un server GitHub</string>
+</resources>
