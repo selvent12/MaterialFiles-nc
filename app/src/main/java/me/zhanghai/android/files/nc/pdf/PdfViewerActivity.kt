@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
 import androidx.annotation.RequiresApi
@@ -106,6 +107,9 @@ class PdfViewerActivity : AppActivity() {
             e.printStackTrace()
             null
         }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        fragment?.onKeyDown(event, binding.toolbar) == true || super.dispatchKeyEvent(event)
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         super.onCreateOptionsMenu(menu)

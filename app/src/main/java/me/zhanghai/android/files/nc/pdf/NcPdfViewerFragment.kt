@@ -4,10 +4,13 @@
 
 package me.zhanghai.android.files.nc.pdf
 
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.ext.SdkExtensions
+import android.view.KeyEvent
 import android.view.View
+import android.widget.EditText
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.RequiresApi
 import androidx.pdf.ExperimentalPdfApi
@@ -30,6 +33,8 @@ class NcPdfViewerFragment : PdfViewerFragment() {
     var canSearch = false
         private set
 
+    private var ncPdfView: PdfView? = null
+
     /** Back closes the search bar first. */
     private val closeSearchCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -47,6 +52,71 @@ class NcPdfViewerFragment : PdfViewerFragment() {
         // predictive back animation.
         view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             closeSearchCallback.isEnabled = isTextSearchActive
+        }
+    }
+
+    override fun onDestroyView() {
+        ncPdfView = null
+        super.onDestroyView()
+    }
+
+    /**
+     * The search bar of AndroidX PDF lies over the bottom of the PDF, so focus search does not find
+     * it below. Focuses its first button (Previous), found by place and not by the library's ids.
+     */
+    private fun focusSearchBar(pdfView: PdfView): Boolean {
+        val pdfRect = Rect().also { pdfView.getGlobalVisibleRect(it) }
+        val focusables = ArrayList<View>()
+        pdfView.rootView.addFocusables(focusables, View.FOCUS_DOWN)
+        val rect = Rect()
+        return focusables.firstOrNull {
+            it !== pdfView && it !is EditText && it.isShown &&
+                it.getGlobalVisibleRect(rect) && Rect.intersects(rect, pdfRect)
+        }?.requestFocus() == true
+    }
+
+    /**
+     * Keys of a remote or a keyboard on the PDF. Up at the top of the document goes to [toolbar]
+     * (AndroidX PDF keeps the focus, so search and the menu could not be reached). While the search
+     * bar is open, Down goes to it (it sits below the PDF). Page keys, and channel keys where the
+     * system passes them on, scroll by a screen; on a TV the arrows scroll by a quarter, since
+     * AndroidX PDF moves only a few lines.
+     */
+    fun onKeyDown(event: KeyEvent, toolbar: View): Boolean {
+        val pdfView = ncPdfView ?: return false
+        if (!pdfView.isFocused || event.action != KeyEvent.ACTION_DOWN) {
+            return false
+        }
+        val isTv = TvUi.isTv(pdfView.context)
+        val page = pdfView.height * 9 / 10
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP ->
+                if (pdfView.scrollY <= 0) {
+                    toolbar.requestFocus()
+                } else if (isTv) {
+                    pdfView.scrollBy(0, -pdfView.height / 4)
+                    true
+                } else {
+                    false
+                }
+            KeyEvent.KEYCODE_DPAD_DOWN ->
+                if (isTextSearchActive) {
+                    focusSearchBar(pdfView)
+                } else if (isTv) {
+                    pdfView.scrollBy(0, pdfView.height / 4)
+                    true
+                } else {
+                    false
+                }
+            KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                pdfView.scrollBy(0, -page)
+                true
+            }
+            KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                pdfView.scrollBy(0, page)
+                true
+            }
+            else -> false
         }
     }
 
@@ -93,6 +163,7 @@ class NcPdfViewerFragment : PdfViewerFragment() {
     override fun onPdfViewCreated(pdfView: PdfView) {
         super.onPdfViewCreated(pdfView)
 
+        ncPdfView = pdfView
         pdfView.addSelectionMenuItemPreparer(object : PdfView.SelectionMenuItemPreparer {
             override fun onPrepareSelectionMenuItems(components: MutableList<ContextMenuComponent>) {
                 components.removeAll { it.key !in ALLOWED_SELECTION_MENU_KEYS }

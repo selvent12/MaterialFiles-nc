@@ -39,6 +39,7 @@ Android gives the internet permission to a whole app, so NC itself still has it,
 6. Check what NC assumes about the inside of the library, where a change gives no build error (the `-sources.jar` is next to the AAR on Google Maven):
    - `isSearchSupported()` in `NcPdfViewerFragment.kt` copies the condition of `PdfFeature.SEARCH` (`SdkUtils.kt`). If `PdfFeature` has become public, use it instead (`document.isFeatureSupported(PdfFeature.SEARCH)`).
    - The annotation button (`ToolBoxView`) is shown only by `PdfViewerFragment.onRequestImmersiveMode()`, which NC overrides. Search for `_toolboxView.show()` and `isToolboxVisible` for new places.
+   - Keys: `NcPdfViewerFragment.onKeyDown()` handles Up at the top, Down to the search bar, the arrows on a TV, and page keys before AndroidX PDF does. If the library starts handling them well itself (focus leaves the PDF at the top, larger steps), remove what is no longer needed.
    - Colors: any `?attr/color…` in the resources of the library that Material 2 lacks must be in `ThemeOverlay.MaterialFiles.NcPdf`.
    - `onPdfViewCreated` and `SelectionMenuItemPreparer` are experimental: a change breaks the build, and the allowlist must be kept in some other way.
 7. Compare the size of the APK with the previous one.
@@ -49,6 +50,7 @@ Android gives the internet permission to a whole app, so NC itself still has it,
    - tapping a link (only its address and "Copy link"), selecting text that is a web address (no browser in the menu);
    - no annotation button in the corner, also with an app installed that edits PDFs (one that handles `android.intent.action.ANNOTATE`);
    - Back leaves the viewer at once after the search bar was closed with its X;
+   - on Android TV, with the remote only: scrolling with the arrows, Up at the top reaching search and the menu, Down reaching Previous/Next while searching, the link dialog starting on "Copy link";
    - rotation; the Material 2 theme in light, dark and black (the default below Android 12, or Settings with Material 3 off), Material 3, NC Slate and Midnight NC.
 
 ## Prompt for Claude Code
