@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- nc fork: PDF viewer -->
+
+<resources>
+    <color name="nc_pdf_surface_high">#FF333333</color>
+</resources>

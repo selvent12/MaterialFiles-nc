@@ -53,6 +53,11 @@ I wanted that feeling back on the devices I use now: a phone in my pocket and a 
 - Filters by file name, title or notes, prereleases, the right APK for the device; the selection logic comes from [Obtainium](https://github.com/ImranR98/Obtainium). Files are checked against GitHub's SHA-256. The list shows the newest, downloaded and installed version, with a button to install or update; Android asks before it installs. The menu of a repository also offers the APKs for other architectures.
 - It is the only feature that uses the internet, it connects only to GitHub, and it does nothing until you add a repository.
 
+**PDF viewer**
+- Opens PDFs inside NC, also from archives and network servers: scrolling, zoom, text search, password-protected files. Built on [AndroidX PDF](https://developer.android.com/jetpack/androidx/releases/pdf), which renders the file in an isolated process.
+- It never uses the internet: links in a PDF can be copied, but are not opened.
+- Needs Android 9 or newer, and search a recent enough system; on older versions a PDF opens in another app.
+
 **Privacy**
 - No telemetry: Firebase and Crashlytics are removed, and `tools/audit-telemetry.sh` checks each build for them.
 - Removed: WebDAV and the built-in FTP server.

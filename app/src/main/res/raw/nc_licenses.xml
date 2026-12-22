@@ -15,4 +15,11 @@
         <copyright>Copyright Imran R. and contributors. GitHub Downloads contains a port of its GitHub source.</copyright>
         <license>GNU General Public License 3.0</license>
     </notice>
+
+    <notice>
+        <name>AndroidX PDF</name>
+        <url>https://developer.android.com/jetpack/androidx/releases/pdf</url>
+        <copyright>Copyright The Android Open Source Project</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
 </notices>

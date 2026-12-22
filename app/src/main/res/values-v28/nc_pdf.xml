@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- nc fork: PDF viewer -->
+
+<resources>
+    <bool name="nc_pdf_viewer_enabled">true</bool>
+</resources>

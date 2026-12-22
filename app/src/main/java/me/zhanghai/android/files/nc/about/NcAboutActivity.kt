@@ -13,6 +13,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.add
 import androidx.fragment.app.commit
+import me.zhanghai.android.files.BuildConfig
+import me.zhanghai.android.files.R
 import me.zhanghai.android.files.app.AppActivity
 import me.zhanghai.android.files.databinding.NcAboutFragmentBinding
 import me.zhanghai.android.files.util.createViewIntent
@@ -53,6 +55,8 @@ class NcAboutFragment : Fragment() {
         val activity = requireActivity() as AppCompatActivity
         activity.setSupportActionBar(binding.toolbar)
         activity.supportActionBar!!.setDisplayHomeAsUpEnabled(true)
+        binding.pdfVersionText.text =
+            getString(R.string.nc_pdf_version_format, BuildConfig.NC_ANDROIDX_PDF_VERSION)
         binding.gitHubLayout.setOnClickListener {
             startActivitySafe(GITHUB_URI.createViewIntent())
         }

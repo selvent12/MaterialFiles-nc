@@ -1,0 +1,19 @@
+{
+  "upstreamRepo": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/pdf/",
+  "releaseNotes": "https://developer.android.com/jetpack/androidx/releases/pdf",
+  "mavenMetadata": "https://dl.google.com/dl/android/maven2/androidx/pdf/pdf-viewer-fragment/maven-metadata.xml",
+  "license": "Apache-2.0",
+  "artifact": "androidx.pdf:pdf-viewer-fragment",
+  "syncedVersion": "1.0.0-beta01",
+  "syncedDate": "2026-12-21",
+  "libraryMinSdk": 28,
+  "intentionalDivergences": [
+    "Used as an unmodified Maven dependency: no source is copied into NC",
+    "minSdk of NC stays 23: tools:overrideLibrary in the manifest, and PdfViewerActivity is disabled below API 28 by nc_pdf_viewer_enabled",
+    "Only the public API is used (onPdfViewCreated is public but experimental), and only in nc/pdf/NcPdfViewerFragment.kt",
+    "The button for annotating in another app is hidden (onRequestImmersiveMode does not call super)",
+    "No internet at all: links are never opened, only shown and copied (onLinkClicked), the selection menu keeps only Copy, Copy link, Go to and Select all (SelectionMenuItemPreparer, an experimental API), and the activity hides the text classifier",
+    "Form filling stays off (the default of PdfView), since NC does not save the PDF",
+    "pdf-ocr-play-services and pdf-ink are never added: no Google Play services in NC"
+  ]
+}

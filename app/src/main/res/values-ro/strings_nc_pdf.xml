@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- nc fork: PDF viewer -->
+
+<resources>
+    <string name="nc_pdf_viewer_title">Cititor PDF</string>
+    <string name="nc_pdf_link_title">Link (NC nu îl deschide)</string>
+    <string name="nc_pdf_link_copy">Copiază linkul</string>
+    <string name="nc_pdf_version_format">Cititor PDF: AndroidX PDF %1$s</string>
+</resources>

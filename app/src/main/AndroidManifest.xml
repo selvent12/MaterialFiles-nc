@@ -41,8 +41,17 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
-    <!-- Shizuku requires API 24. -->
-    <uses-sdk tools:overrideLibrary="rikka.shizuku.aidl,rikka.shizuku.api,rikka.shizuku.shared" />
+    <!--
+      ~ Shizuku requires API 24.
+      ~ nc: AndroidX PDF requires API 28; PdfViewerActivity is disabled below that.
+      -->
+    <uses-sdk tools:overrideLibrary="rikka.shizuku.aidl,rikka.shizuku.api,rikka.shizuku.shared,androidx.pdf,androidx.pdf.core,androidx.pdf.document.service,androidx.pdf.viewer.fragment" />
+
+    <!--
+      ~ nc: AndroidX PDF declares browsers here, to open links, which NC does not do. No library needs
+      ~ this element, since NC has QUERY_ALL_PACKAGES.
+      -->
+    <queries tools:node="remove" />
 
     <!--
       ~ Samsung DeX requires explicitly setting android:resizeableActivity="true" for the app to be
@@ -387,6 +396,24 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- nc: PDF viewer; the search bar of AndroidX PDF moves above the keyboard by itself -->
+        <activity
+            android:name="me.zhanghai.android.files.nc.pdf.PdfViewerActivity"
+            android:enabled="@bool/nc_pdf_viewer_enabled"
+            android:exported="true"
+            android:label="@string/nc_pdf_viewer_title"
+            android:theme="@style/Theme.MaterialFiles"
+            android:windowSoftInputMode="adjustNothing"
+            tools:targetApi="28">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:mimeType="application/pdf"
+                    android:scheme="content" />
             </intent-filter>
         </activity>
 
