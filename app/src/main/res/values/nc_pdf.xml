@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- nc fork: PDF viewer -->
+
+<resources>
+
+    <!-- AndroidX PDF requires API 28. -->
+    <bool name="nc_pdf_viewer_enabled">false</bool>
+
+    <!-- Scroll handle and page number, over the white page: a neutral gray, for any theme color -->
+    <color name="nc_pdf_surface_high">#FFE6E6E6</color>
+
+    <!--
+      ~ Material 3 attributes used by AndroidX PDF, from the colors of the Material 2 theme. Applied
+      ~ without force, so a Material 3 theme keeps its own.
+      -->
+    <style name="ThemeOverlay.MaterialFiles.NcPdf" parent="">
+        <item name="colorOnSurfaceVariant">?android:textColorSecondary</item>
+        <item name="colorPrimaryContainer">?colorPrimary</item>
+        <item name="colorOnPrimaryContainer">?colorOnPrimary</item>
+        <item name="colorPrimaryFixedDim">?colorPrimary</item>
+        <item name="colorSecondaryContainer">@color/nc_pdf_surface_high</item>
+        <item name="colorOutlineVariant">@color/nc_pdf_surface_high</item>
+        <item name="colorSurfaceContainerHigh">@color/nc_pdf_surface_high</item>
+        <item name="colorSurfaceBright">?colorSurface</item>
+        <item name="colorSurfaceContainer">?colorSurface</item>
+        <item name="colorSurfaceContainerLow">?colorSurface</item>
+        <item name="colorSurfaceContainerLowest">?colorSurface</item>
+    </style>
+</resources>

@@ -9,6 +9,9 @@ apply plugin: 'kotlin-parcelize'
 apply from: '../signing.gradle'
 
 
+// nc: PDF viewer (nc.pdf). To update, see docs/androidx-pdf/SYNC_PLAYBOOK.md .
+def androidx_pdf_version = '1.0.0-beta01'
+
 android {
     namespace 'me.zhanghai.android.files'
     buildToolsVersion = '37.0.0'
@@ -27,6 +30,8 @@ android {
         buildConfigField 'String', 'FILE_PROVIDIER_AUTHORITY', 'APPLICATION_ID + ".file_provider"'
         resValue 'string', 'app_provider_authority', applicationId + '.app_provider'
         resValue 'string', 'file_provider_authority', applicationId + '.file_provider'
+        // nc: shown in About, and compared with docs/androidx-pdf/UPSTREAM_STATE.json by a test
+        buildConfigField 'String', 'NC_ANDROIDX_PDF_VERSION', "\"$androidx_pdf_version\""
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_STL=none'
@@ -129,6 +134,9 @@ dependencies {
     // 2.12 requires API 24.
     //noinspection NewerVersionAvailable,GradleDependency
     implementation 'androidx.work:work-runtime-ktx:2.11.2'
+
+    // nc: PDF viewer (nc.pdf). Requires API 28; see tools:overrideLibrary in the manifest.
+    implementation "androidx.pdf:pdf-viewer-fragment:$androidx_pdf_version"
 
     implementation 'com.caverock:androidsvg-aar:1.4'
     implementation 'com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0'

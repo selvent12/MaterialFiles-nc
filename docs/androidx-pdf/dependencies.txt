@@ -1,0 +1,19 @@
+# Libraries that AndroidX PDF brings, reviewed. tools/audit-telemetry.sh --deps reports any other.
+androidx.annotation:annotation
+androidx.annotation:annotation-experimental
+androidx.autofill:autofill
+androidx.core:core
+androidx.customview:customview
+androidx.exifinterface:exifinterface
+androidx.fragment:fragment-ktx
+androidx.pdf:pdf-core
+androidx.pdf:pdf-document-service
+androidx.pdf:pdf-viewer
+androidx.pdf:pdf-viewer-fragment
+androidx.recyclerview:recyclerview
+androidx.window:window
+com.google.android.material:material
+com.google.errorprone:error_prone_annotations
+org.jetbrains.kotlin:kotlin-stdlib
+org.jetbrains.kotlinx:kotlinx-coroutines-core
+org.jspecify:jspecify

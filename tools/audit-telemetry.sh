@@ -18,6 +18,9 @@ TRACKERS='firebase|crashlytics|google-services|com\.google\.gms|play-services|co
 # "sEntry(" is part of names such as isSplitsEntry(), not Sentry.
 ALLOWED='sEntry\(|initializeFirebase|Firebase removed|firebaseinitprovider|FirebaseInitProvider'
 
+# Classes that open connections or a browser; java/net/URI and android/net/Uri are only addresses.
+NETWORK_CLASSES='java/net/(URL|HttpURLConnection|URLConnection|Socket|ServerSocket|DatagramSocket|MulticastSocket|Proxy|ProxySelector|InetAddress|Inet4Address|Inet6Address|InetSocketAddress)[^A-Za-z0-9]|java/net/http/|java/nio/channels/(Asynchronous)?(Server)?SocketChannel|java/nio/channels/DatagramChannel|javax/net/|android/net/(http|ssl|Network|ConnectivityManager)|android/webkit/Web|android/app/DownloadManager|androidx/browser/|org/chromium/net/|okhttp3/|retrofit2/|io/ktor/|com/android/volley/'
+
 report "Tracker / analytics / crash-reporter references" < <(
     grep -rnI -i -E "$TRACKERS" app/src app/build.gradle build.gradle settings.gradle gradle.properties 2>/dev/null \
         | grep -v -E "$ALLOWED" | grep -v '/res/values')
@@ -45,6 +48,32 @@ if [ "${1:-}" = "--deps" ]; then
     if [ $? -ne 0 ]; then echo "Gradle failed:"; printf '%s\n' "$deps" | tail -20; found=1
     else
         report "Tracker libraries among the dependencies" < <(printf '%s\n' "$deps" | grep -i -E "$TRACKERS")
+        # The PDF viewer must not use the internet (docs/androidx-pdf/SYNC_PLAYBOOK.md). Searches the compiled classes.
+        # The resolved version of each androidx.pdf artifact ("a:b:1 -> 2" means 2), which may differ from one another.
+        pdf_artifacts="$(printf '%s\n' "$deps" | tr -d '\r' | sed -nE 's/^.*--- androidx\.pdf:([a-z0-9-]+):([^ ]+ -> )?([^ ]+).*$/\1 \3/p' | sort -u)"
+        [ -n "$pdf_artifacts" ] || report "PDF viewer" <<< "AndroidX PDF was not found among the dependencies, so it was not checked"
+        pdf_aars=""
+        while read -r name version; do
+            [ -n "$name" ] || continue
+            aar="$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/androidx.pdf/$name/$version" -name '*.aar' 2>/dev/null | head -1)"
+            if [ -n "$aar" ]; then pdf_aars="$pdf_aars$aar"$'\n'
+            else report "PDF viewer" <<< "$name $version was not downloaded, so it was not checked (build first)"; fi
+        done <<< "$pdf_artifacts"
+        # Libraries that AndroidX PDF brings: a new one must be reviewed before it is added to the list.
+        report "New dependencies of AndroidX PDF (review them, then add them to docs/androidx-pdf/dependencies.txt)" < <(
+            printf '%s\n' "$deps" | tr -d '\r' \
+                | awk '/^[+\\]--- /{inside = /androidx\.pdf:/} inside' \
+                | sed -nE 's/^.*--- ([^: ]+:[^: ]+).*$/\1/p' | sort -u \
+                | grep -vxF -f <(tr -d '\r' < docs/androidx-pdf/dependencies.txt | grep -v '^#'))
+        report "Network code in AndroidX PDF" < <(printf '%s\n' "$pdf_aars" | while read -r aar; do
+            [ -n "$aar" ] || continue
+            jar="$(mktemp)"; unzip -p "$aar" classes.jar > "$jar"
+            # Every class names java/lang/Object: without it, nothing was read.
+            unzip -p "$jar" | LC_ALL=C grep -aqF 'java/lang/Object' || echo "$(basename "$aar"): could not be read"
+            classes="$(unzip -p "$jar" | LC_ALL=C grep -aoE "$NETWORK_CLASSES" | tr -d '\000-\011\013-\037' | sort -u)"; rm -f "$jar"
+            [ -z "$classes" ] || printf '%s: %s\n' "$(basename "$aar")" "$(printf '%s' "$classes" | tr '\n' ' ')"
+        done)
+        echo "(checked $(printf '%s\n' "$pdf_aars" | grep -c .) AARs of AndroidX PDF for network code)"
         echo "(checked $(printf '%s\n' "$deps" | grep -c -- '--- ') dependency lines)"
     fi
 fi

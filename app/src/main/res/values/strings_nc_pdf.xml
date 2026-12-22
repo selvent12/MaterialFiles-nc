@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- nc fork: PDF viewer -->
+
+<resources>
+    <string name="nc_pdf_viewer_title">PDF viewer</string>
+    <string name="nc_pdf_link_title">Link (not opened by NC)</string>
+    <string name="nc_pdf_link_copy">Copy link</string>
+    <string name="nc_pdf_version_format">PDF viewer: AndroidX PDF %1$s</string>
+</resources>
