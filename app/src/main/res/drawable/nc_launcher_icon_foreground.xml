@@ -1,41 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- nc fork: foreground of the NC launcher icon (two panes, the left one with a selected row) -->
+<!-- nc fork: foreground of the NC launcher icon (the letters NC, the N shaped like a folder) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFE3F2FD"
-        android:pathData="M31,34 h18 a3,3 0 0 1 3,3 v34 a3,3 0 0 1 -3,3 h-18 a3,3 0 0 1 -3,-3 v-34 a3,3 0 0 1 3,-3 z" />
-    <path
-        android:fillColor="#FFBBDEFB"
-        android:pathData="M59,34 h18 a3,3 0 0 1 3,3 v34 a3,3 0 0 1 -3,3 h-18 a3,3 0 0 1 -3,-3 v-34 a3,3 0 0 1 3,-3 z" />
-    <path
-        android:fillColor="#FFFFC107"
-        android:pathData="M30,47 h20 v6 h-20 z" />
-    <path
-        android:fillColor="#FF5C7A99"
-        android:pathData="M32,40 h16 v2 h-16 z" />
-    <path
-        android:fillColor="#FF5C7A99"
-        android:pathData="M32,58 h16 v2 h-16 z" />
-    <path
-        android:fillColor="#FF5C7A99"
-        android:pathData="M32,64 h16 v2 h-16 z" />
-    <path
-        android:fillColor="#FF5C7A99"
-        android:pathData="M60,40 h16 v2 h-16 z" />
-    <path
-        android:fillColor="#FF5C7A99"
-        android:pathData="M60,46 h16 v2 h-16 z" />
-    <path
-        android:fillColor="#FF5C7A99"
-        android:pathData="M60,52 h16 v2 h-16 z" />
-    <path
-        android:fillColor="#FF5C7A99"
-        android:pathData="M60,58 h16 v2 h-16 z" />
-    <path
-        android:fillColor="#FF5C7A99"
-        android:pathData="M60,64 h16 v2 h-16 z" />
+    android:viewportWidth="800"
+    android:viewportHeight="800">
+    <group
+        android:translateX="144"
+        android:translateY="144">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M56 386 L56 137 Q56 126 67 126 L131 126 L151 158 L199 158 L199 183 L126 183 L205 290 L205 180 L266 180 L266 386 L206 386 L118 275 L118 386 Z" />
+        <path
+            android:fillColor="#FF00F1F5"
+            android:pathData="M456 247 L397 247 L397 241 Q397 229 385 229 L349 229 Q337 229 337 242 L337 315 Q337 328 349 328 L385 328 Q397 328 397 316 L397 309 L456 309 L456 324 Q456 386 394 386 L340 386 Q278 386 278 324 L278 233 Q278 171 340 171 L394 171 Q456 171 456 233 Z" />
+    </group>
 </vector>

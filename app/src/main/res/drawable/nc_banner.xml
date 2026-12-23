@@ -6,7 +6,7 @@
     android:viewportWidth="320"
     android:viewportHeight="180">
     <path
-        android:fillColor="@color/nc_launcher_background"
+        android:fillColor="#FF1B3A8C"
         android:pathData="M0,0 h320 v180 h-320 z" />
     <group
         android:scaleX="1.6"

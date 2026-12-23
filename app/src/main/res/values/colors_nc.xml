@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- nc fork: colors of the fork's own resources -->
 <resources>
-    <color name="nc_launcher_background">#FF1B3A8C</color>
+    <color name="nc_launcher_background">#FF031041</color>
 
     <!-- NC Slate (B): muted navy-slate + cyan -->
     <color name="nc_slate_surface">#FF101B2D</color>
