@@ -93,12 +93,16 @@ class GitHubRepoStore(private val file: File) {
     private fun load(): List<RepoEntry> {
         if (!file.exists()) return emptyList()
         return try {
-            val array = JSONObject(file.readText()).getJSONArray("repositories")
+            val root = JSONObject(file.readText())
+            val array = root.getJSONArray("repositories")
+            // The releases may be the same, but not the one that is chosen among them.
+            val keepEtags = root.optInt("selectionVersion") == SELECTION_VERSION
             (0 until array.length()).map { index ->
                 val json = array.getJSONObject(index)
+                val state = stateFromJson(json.getJSONObject("state"))
                 RepoEntry(
                     GitHubConfigJson.configFromJson(json, json.getString("id")),
-                    stateFromJson(json.getJSONObject("state"))
+                    if (keepEtags) state else state.copy(etag = null)
                 )
             }
         } catch (e: Exception) {
@@ -121,7 +125,10 @@ class GitHubRepoStore(private val file: File) {
         val temporaryFile = File(file.path + ".tmp")
         file.parentFile?.mkdirs()
         FileOutputStream(temporaryFile).use { output ->
-            output.write(JSONObject().put("repositories", array).toString().toByteArray())
+            val root = JSONObject()
+                .put("selectionVersion", SELECTION_VERSION)
+                .put("repositories", array)
+            output.write(root.toString().toByteArray())
             output.fd.sync()
         }
         if (!temporaryFile.renameTo(file)) {
@@ -158,6 +165,11 @@ class GitHubRepoStore(private val file: File) {
             etag = json.stringOrNull("etag"),
             lastError = json.stringOrNull("lastError")
         )
+    }
+
+    companion object {
+        /** To increase when the engine starts to choose another release for the same answer. */
+        private const val SELECTION_VERSION = 1
     }
 }
 

@@ -27,6 +27,7 @@ import me.zhanghai.android.files.nc.githubsync.sync.DownloadProgress
 import me.zhanghai.android.files.nc.githubsync.sync.GitHubSyncManager
 import me.zhanghai.android.files.nc.githubsync.sync.InstalledApps
 import me.zhanghai.android.files.nc.githubsync.sync.SyncAction
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -264,6 +265,21 @@ class SyncTest {
         assertEquals(0L, state.lastCheckedAt)
         assertEquals("v1", state.downloadedVersion)
         assertNull(state.etag)
+    }
+
+    @Test
+    fun forgetsEtagsOfOlderSelection() {
+        addRepo()
+        store.updateState("id") { it.copy(availableVersion = "v1", etag = "\"abc\"") }
+        val file = File(folder.root, "state/repositories.json")
+        assertEquals("\"abc\"", GitHubRepoStore(file).get("id")!!.state.etag)
+        // As written before there was a selection version.
+        val json = JSONObject(file.readText())
+        json.remove("selectionVersion")
+        file.writeText(json.toString())
+        val oldState = GitHubRepoStore(file).get("id")!!.state
+        assertNull(oldState.etag)
+        assertEquals("v1", oldState.availableVersion)
     }
 
     @Test

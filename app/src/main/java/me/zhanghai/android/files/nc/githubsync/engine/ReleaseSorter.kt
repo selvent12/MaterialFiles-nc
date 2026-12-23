@@ -42,9 +42,9 @@ object ReleaseSorter {
         sortMethod: String,
         useAssetDate: Boolean
     ): MutableList<GitHubRelease> {
-        val items = releases.map {
+        val items = releases.mapIndexed { index, it ->
             Item(
-                it, getReleaseDate(it, useAssetDate),
+                it, index, getReleaseDate(it, useAssetDate),
                 VersionComparator.findStandardFormatsForVersion(it.tagOrName)
             )
         }
@@ -61,9 +61,26 @@ object ReleaseSorter {
         return sorted.mapTo(mutableListOf()) { it.release }
     }
 
-    private class Item(val release: GitHubRelease, val date: Long, val formats: Set<String>)
+    private class Item(
+        val release: GitHubRelease,
+        val index: Int,
+        val date: Long,
+        val formats: Set<String>
+    )
 
+    /**
+     * Not in Obtainium: tags such as `v0.7.5` and `v0.7.5.v7` have the same standard version, and
+     * the oldest of them would win. The newest is the last published, else the first that GitHub
+     * lists.
+     */
     private fun compare(a: Item, b: Item, sortMethod: String): Int {
+        val result = compareByMethod(a, b, sortMethod)
+        if (result != 0) return result
+        val dateResult = a.date.compareTo(b.date)
+        return if (dateResult != 0) dateResult else b.index.compareTo(a.index)
+    }
+
+    private fun compareByMethod(a: Item, b: Item, sortMethod: String): Int {
         if (sortMethod == GitHubSourceOptions.SORT_DATE) {
             return a.date.compareTo(b.date)
         }

@@ -19,6 +19,7 @@
     "Uses GitHub API asset URL + Accept: application/octet-stream with cross-host Authorization header stripping on 302 redirects",
     "Sends 'Authorization: Bearer' instead of 'Token'",
     "Default sortMethodChoice is smartname-datefallback (the form of Obtainium defaults to date)",
+    "Releases whose tags have the same standard version (v0.7.5, v0.7.5.v7) are ordered by date, then as GitHub lists them; in Obtainium the oldest wins",
     "The retry without token (#3211) happens for any 401/403 that is not a rate limit, and never for a repository marked as private",
     "A 404 of /releases/latest is ignored with verifyLatestTag, instead of failing",
     "includeZips and includeTarballs add the source archives (zipball_url, tarball_url) as files to download",

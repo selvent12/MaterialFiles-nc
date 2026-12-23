@@ -299,6 +299,38 @@ class EngineTest {
     }
 
     @Test
+    fun choosesNewestOfSameStandardVersion() {
+        // The releases of NC itself, as GitHub returns them.
+        val releases = listOf(
+            Fixtures.release(7, "nc-v0.7.5.v7", apk, publishedAt = "2026-12-22T20:18:56Z"),
+            Fixtures.release(6, "nc-v0.7.5.v6", apk, publishedAt = "2026-12-21T19:03:00Z"),
+            Fixtures.release(2, "nc-v0.7.5.v2", apk, publishedAt = "2026-12-16T19:44:30Z"),
+            Fixtures.release(1, "nc-v0.7.5", apk, publishedAt = "2026-12-16T18:51:02Z")
+        )
+        for (method in listOf(
+            GitHubSourceOptions.SORT_SMARTNAME_DATE_FALLBACK, GitHubSourceOptions.SORT_SMARTNAME
+        )) {
+            val options = GitHubSourceOptions(sortMethodChoice = method)
+            for (list in listOf(releases, releases.reversed())) {
+                assertEquals(
+                    method, "nc-v0.7.5.v7",
+                    candidate(options, Fixtures.list(*list.toTypedArray())).version
+                )
+            }
+            // Published at the same time: the first listed.
+            assertEquals(
+                method, "v1.0-b",
+                candidate(
+                    options,
+                    Fixtures.list(
+                        Fixtures.release(2, "v1.0-b", apk), Fixtures.release(1, "v1.0-a", apk)
+                    )
+                ).version
+            )
+        }
+    }
+
+    @Test
     fun usesAssetDate() {
         val releases = Fixtures.list(
             Fixtures.release(
